@@ -23,6 +23,11 @@ export interface ServerSettingsResolver {
    */
   resolvePollingTimeout(): Promise<number>;
   /**
+   * Maximum time (ms) to wait for a cold platform model to warm up.
+   * Optional: absent means {@link DEFAULT_WARMUP_TIMEOUT}.
+   */
+  resolveWarmupTimeout?(): Promise<number>;
+  /**
    * Resolves the API key stored for a provider ID.
    */
   resolveApiKey(providerId: string): string;
@@ -44,16 +49,45 @@ export interface ServerSettingsResolver {
 }
 
 /**
- * Identity of a llama.cpp server endpoint.
+ * Which client a server entry speaks.
+ *
+ * - `plain` (default) — a llama.cpp-family server (single, router, legacy,
+ *   llama-swap) or any OpenAI-compatible endpoint.
+ * - `krasichki` — the krasichki.ru platform: one URL (`krasichkiSettings.url`)
+ *   and one key (`krasichkiSettings.key`) for every node behind it.
+ */
+export type ServerKind = "plain" | "krasichki";
+
+/**
+ * Identity of a server endpoint.
  *
  * Persisted counterpart: {@link KrasichkiServer} (`krasichkiSettings.servers`),
  * whose `url`/`id`/`name` map onto these fields.
  */
 export interface ServerOptions {
   /**
-   * Base URL of the llama.cpp server (e.g. "http://127.0.0.1:9931").
+   * Base URL of the server (e.g. "http://127.0.0.1:9931", or
+   * "https://krasichki.ru" for the platform).
    */
   baseUrl: string;
+  /**
+   * Client kind. Absent means `plain`.
+   */
+  kind?: ServerKind;
+  /**
+   * Platform only: node to pin every request to (`x-node-id`). Absent means
+   * the platform picks the node.
+   */
+  nodeId?: string;
+  /**
+   * Platform only: pre-resolved API key. The platform key comes from
+   * `krasichkiSettings.key`, not from the per-server credential store.
+   */
+  apiKey?: string;
+  /**
+   * Platform only: register one provider per online node. Defaults to true.
+   */
+  nodes?: boolean;
   /**
    * Custom provider ID; falls back to a URL-based one.
    */

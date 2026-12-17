@@ -3,6 +3,8 @@ import { SettingsManager } from "@earendil-works/pi-coding-agent";
 import {
   API_KEY_PLACEHOLDER,
   DEFAULT_SERVER_URL,
+  DEFAULT_WARMUP_TIMEOUT,
+  PLATFORM_PROVIDER_ID,
   SETTINGS_KEY,
   THINKING_BUDGETS,
 } from "../constants";
@@ -88,8 +90,15 @@ export class SettingsReader implements ServerSettingsResolver {
   /**
    * URL resolution (env > servers > legacy > default) from one already-read
    * merged snapshot, so a scan never re-reads settings per step.
+   *
+   * When `fallback` is false the built-in default URL is not appended: the
+   * platform is configured, so an empty server list means "the platform
+   * only", not "a local llama.cpp server on 9931".
    */
-  private resolveUrlsFrom(merged: Record<string, any>): string[] {
+  private resolveUrlsFrom(
+    merged: Record<string, any>,
+    fallback = true,
+  ): string[] {
     const envUrls = this.resolveEnvUrls();
     if (envUrls.length > 0) return envUrls;
 
@@ -102,7 +111,64 @@ export class SettingsReader implements ServerSettingsResolver {
       : [];
     if (legacyUrls.length > 0) return legacyUrls;
 
-    return [DEFAULT_SERVER_URL];
+    return fallback ? [DEFAULT_SERVER_URL] : [];
+  }
+
+  /**
+   * Builds the platform server entry from `krasichkiSettings.url`.
+   *
+   * Absent (or invalid) URL means no platform: the extension behaves as a
+   * plain llama.cpp client, which is what every configuration without the
+   * key expects.
+   */
+  private resolvePlatformConfig(
+    settings: KrasichkiSettings,
+  ): ServerOptions | undefined {
+    const rawUrl = settings.url;
+    if (typeof rawUrl !== "string" || rawUrl.trim().length === 0)
+      return undefined;
+
+    const baseUrl = ServerUrl.parse(rawUrl);
+    if (!baseUrl) {
+      this.warnings.push(
+        warnUser(`Ignoring invalid platform url '${rawUrl}' (needs http(s)://)`),
+      );
+      return undefined;
+    }
+
+    return {
+      baseUrl,
+      kind: "krasichki",
+      customId: PLATFORM_PROVIDER_ID,
+      customName: "platform",
+      apiKey: this.resolvePlatformKey(settings),
+      nodes: settings.nodes ?? true,
+    };
+  }
+
+  /**
+   * Platform API key: `krasichkiSettings.key` (literal, `$VAR`, `!cmd`),
+   * then the `KRASICHKI_KEY` environment variable, then the credential
+   * stored for the `krasichki` provider in `auth.json`.
+   *
+   * @returns The resolved key, or the placeholder when none resolves.
+   */
+  private resolvePlatformKey(settings: KrasichkiSettings): string {
+    const configured = settings.key;
+    if (typeof configured === "string" && configured.length > 0) {
+      const resolved = this.credentialResolver.resolve(configured);
+      if (resolved !== API_KEY_PLACEHOLDER) return resolved;
+      this.warnings.push(
+        warnUser(
+          `Platform key \`${configured}\` did not resolve — set KRASICHKI_KEY or use another form`,
+        ),
+      );
+    }
+
+    const envKey = process.env.KRASICHKI_KEY;
+    if (envKey) return envKey;
+
+    return this.credentialResolver.resolveForProvider(PLATFORM_PROVIDER_ID);
   }
 
   private resolveEnvUrls(): string[] {
@@ -149,10 +215,11 @@ export class SettingsReader implements ServerSettingsResolver {
   async resolveServerConfigs(): Promise<ServerOptions[]> {
     const merged = await this.getMergedSettings();
     const krasichkiSettings = (merged[SETTINGS_KEY] ?? {}) as KrasichkiSettings;
-    const urls = this.resolveUrlsFrom(merged);
+    const platform = this.resolvePlatformConfig(krasichkiSettings);
+    const urls = this.resolveUrlsFrom(merged, platform === undefined);
     const serverConfigs = krasichkiSettings.servers ?? [];
 
-    const configs: ServerOptions[] = [];
+    const configs: ServerOptions[] = platform ? [platform] : [];
     for (const url of urls) {
       const config = serverConfigs.find(
         // URLs are normalized by `resolveUrlsFrom()`; settings entries are
@@ -276,6 +343,16 @@ export class SettingsReader implements ServerSettingsResolver {
 
   async resolvePollingTimeout(): Promise<number> {
     return (await this.resolveTimeouts()).pollingTimeout;
+  }
+
+  /**
+   * Maximum wait (ms) for a cold platform model to warm up.
+   */
+  async resolveWarmupTimeout(): Promise<number> {
+    const configured = (await this.getKrasichkiSettings()).warmupTimeout;
+    return configured && configured > 0
+      ? configured
+      : DEFAULT_WARMUP_TIMEOUT;
   }
 
   async resolveSortBy(): Promise<SortBy> {

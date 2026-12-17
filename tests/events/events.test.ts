@@ -1198,6 +1198,9 @@ describe("EventManager.onProviderStreamEvent", () => {
       completionId: "comp-1",
       providerId: server.providerId,
       headers: { "X-Access-Token": "tok" },
+      // Carried so /krasichki rush can authenticate without a credential
+      // lookup by provider id: the platform key lives outside auth.json.
+      apiKey: "sk-placeholder",
     });
   });
 });

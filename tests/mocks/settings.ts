@@ -34,6 +34,7 @@ export const makeSettingsStub = (
     ),
     resolvePollingInterval: vi.fn(async () => 10),
     resolvePollingTimeout: vi.fn(async () => 5000),
+    resolveWarmupTimeout: vi.fn(async () => 600000),
     resolveEnableSSE: vi.fn(async () => true),
     resolveServerConfigs: vi.fn(async () => []),
     resolveSortBy: vi.fn(async () => SortBySettingsItem.defaultValue),

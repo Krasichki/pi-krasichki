@@ -50,7 +50,8 @@ export class RushMenu extends BaseMenu {
   ): Promise<{ success: boolean; message?: string }> {
     // Same fallback rule as ServerIds.resolveKey: while the custom-ID entry
     // is still the placeholder, credentials live under the URL-derived ID.
-    let apiKey = this.settings.resolveApiKey(track.providerId);
+    // The tracked key wins: platform entries keep theirs outside auth.json.
+    let apiKey = track.apiKey ?? this.settings.resolveApiKey(track.providerId);
     if (apiKey === API_KEY_PLACEHOLDER)
       apiKey = this.settings.resolveApiKey(ServerIds.fromUrl(track.serverUrl));
     const client = new ApiClient({

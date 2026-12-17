@@ -3,8 +3,6 @@ import type {
   ServerOptions,
   ServerSettingsResolver,
 } from "../interfaces/server";
-import { ApiClient } from "../api/client";
-import { ServerIds } from "../utils/serverIds";
 import { ServerStatus } from "../enums/serverStatus";
 import { LegacyServer } from "../servers/legacyServer";
 import { LlamaSwapServer } from "../servers/llamaSwapServer";
@@ -12,6 +10,8 @@ import { RouterServer } from "../servers/routerServer";
 import { Server } from "./server";
 import { GenericServer } from "./genericServer";
 import { SingleServer } from "./singleServer";
+import { PlatformServer } from "./platformServer";
+import { createApiClient, probePlatform } from "./clientFactory";
 import { detectMode } from "../utils/detectMode";
 
 /**
@@ -57,25 +57,17 @@ export class ServerFactory {
     timeout?: number,
     fetchFn?: typeof globalThis.fetch,
   ): Promise<ServerCreationResult> {
-    const apiClient = new ApiClient({
-      baseUrl: options.baseUrl,
-      // Same rule as Server.apiKey — see ServerIds.resolveKey. Without the
-      // fallback, an ID change with the credential stored under the old
-      // URL-based ID leaves every HTTP call sending the placeholder.
-      getApiKey: () =>
-        ServerIds.resolveKey(
-          (id) => resolver.resolveApiKey(id),
-          options.baseUrl,
-          options.customId,
-        ),
-      getPollingInterval: () => resolver.resolvePollingInterval(),
-      fetchFn,
-      getHeaders: () =>
-        resolver.resolveHeaders(
-          ServerIds.resolve(options.baseUrl, options.customId),
-          options.headers,
-        ),
-    });
+    const apiClient = createApiClient(resolver, options, fetchFn);
+
+    // The platform has no /health and no /props, and exactly one mode.
+    if (options.kind === "krasichki") {
+      const { status } = await probePlatform(apiClient, timeout);
+      if (status !== ServerStatus.READY) return { server: null, status };
+      return {
+        server: new PlatformServer(resolver, options, apiClient),
+        status: ServerStatus.READY,
+      };
+    }
 
     // Health + auth + props, with one shared auth policy (Server.probe):
     // a 401 on either probe rejects the server outright.
@@ -103,6 +95,7 @@ export class ServerFactory {
         [Mode.SINGLE]: SingleServer,
         [Mode.LLAMASWAP]: LlamaSwapServer,
         [Mode.GENERIC]: GenericServer,
+        [Mode.KRASICHKI]: PlatformServer,
       }[mode] ?? GenericServer;
 
     return {

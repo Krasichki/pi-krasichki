@@ -5,4 +5,6 @@ export enum Mode {
   LEGACY = "legacy",
   LLAMASWAP = "llama-swap",
   GENERIC = "generic",
+  /** krasichki.ru platform gateway (routes to nodes, loads on demand) */
+  KRASICHKI = "krasichki",
 }

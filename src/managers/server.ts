@@ -14,6 +14,7 @@ import {
   providerUnreachable,
 } from "../ui/notifyMessages";
 import { ServerFactory } from "../servers/serverFactory";
+import { createPlatformNodeServers } from "../servers/clientFactory";
 import type { SettingsService } from "../settings/settings";
 import { Server } from "../servers/server";
 import { ServerIds } from "../utils/serverIds";
@@ -175,7 +176,7 @@ export class ServerManager {
         : `${PROVIDER_NAME} (${baseUrl})`,
       baseUrl: Server.joinEndpointPrefix(baseUrl),
       api: API_TYPE,
-      apiKey: this.settings.resolveApiKey(providerId),
+      apiKey: options.apiKey ?? this.settings.resolveApiKey(providerId),
       models: [],
     });
   }
@@ -235,6 +236,14 @@ export class ServerManager {
       candidates.push(server);
     }
 
+    // Platform nodes: one provider per online node, so a session (or a
+    // subagent) can pin a model to a node the same way it picks a model.
+    for (const node of await this.platformNodeServers(serverOptions, timeout)) {
+      if (seenIds.has(node.providerId)) continue;
+      seenIds.add(node.providerId);
+      candidates.push(node);
+    }
+
     // Initialize candidates in parallel
     const initResults = await Promise.allSettled(
       candidates.map((server) => server.initialize()),
@@ -252,6 +261,33 @@ export class ServerManager {
     }
 
     return fresh;
+  }
+
+  /**
+   * Builds one server per online node for every platform entry in the
+   * scan. Failure to read the node list is not an error: the platform
+   * provider itself keeps working, only per-node pinning is unavailable.
+   *
+   * @param options Server configurations of the current scan
+   * @param timeout Server timeout for the node-list fetch
+   * @returns Node servers, ready for {@link Server.initialize}
+   */
+  private async platformNodeServers(
+    options: ServerOptions[],
+    timeout?: number,
+  ): Promise<Server[]> {
+    const servers: Server[] = [];
+    for (const entry of options) {
+      if (entry.kind !== "krasichki") continue;
+      try {
+        servers.push(
+          ...(await createPlatformNodeServers(this.settings, entry, timeout)),
+        );
+      } catch {
+        // Discovery is best-effort — never fails the scan.
+      }
+    }
+    return servers;
   }
 
   /**

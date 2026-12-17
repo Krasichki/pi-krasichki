@@ -147,6 +147,13 @@ export class SettingsService {
     return this.reader.resolvePollingTimeout();
   }
 
+  /**
+   * Maximum wait (ms) for a cold platform model to warm up.
+   */
+  async resolveWarmupTimeout(): Promise<number> {
+    return this.reader.resolveWarmupTimeout();
+  }
+
   async resolveSortBy(): Promise<SortBy> {
     return this.reader.resolveSortBy();
   }

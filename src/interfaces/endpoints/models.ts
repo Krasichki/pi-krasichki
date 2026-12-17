@@ -34,7 +34,7 @@ interface ModelProperty {
 export interface DataProperty {
   id: string;
   aliases?: string[];
-  tags: string[];
+  tags?: string[];
   object: string;
   owned_by: string;
   created: number;
@@ -44,6 +44,23 @@ export interface DataProperty {
   can_remove?: boolean;
   need_download?: boolean;
   meta?: MetaProperty;
+  /** Platform gateway: human-readable model name. */
+  name?: string;
+  /** Platform gateway: model family (`llm`, `image`, ...). */
+  kind?: string;
+  /** Platform gateway: serving engine (`llamacpp`, `sdcpp`, ...). */
+  engine?: string;
+  /** Platform gateway: context window the platform promises. */
+  context_length?: number;
+  /** Platform gateway: context window of the node's current preset. */
+  ctx_size?: number;
+  /** Platform gateway: how many nodes can serve the model right now. */
+  nodes?: number;
+  /**
+   * Platform gateway: `hot` (answers now), `cold` (loaded on request) or
+   * `offline` (no online node holds it).
+   */
+  state?: "hot" | "cold" | "offline" | string;
 }
 
 interface StatusProperty {

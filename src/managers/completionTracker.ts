@@ -7,6 +7,13 @@ export interface CompletionInfo {
   completionId: string;
   providerId: string;
   headers?: Record<string, string>;
+  /**
+   * Resolved API key of the server that serves the completion. The platform
+   * keeps its key in `krasichkiSettings.key` instead of the provider
+   * credential store, so looking it up by provider id alone would send the
+   * placeholder.
+   */
+  apiKey?: string;
 }
 
 /**

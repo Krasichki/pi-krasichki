@@ -3,6 +3,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ServerOptions } from "../../src/interfaces/server";
 import { ServerStatus } from "../../src/enums/serverStatus";
 import { ServerManager } from "../../src/managers/server";
+import { PlatformServer } from "../../src/servers/platformServer";
+import { createApiClient } from "../../src/servers/clientFactory";
 import { Server } from "../../src/servers/server";
 import { createMockModel } from "../mocks/model";
 import { createMockServer } from "../mocks/server";
@@ -34,6 +36,90 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("ServerManager platform nodes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("registers the platform provider plus one provider per online node", async () => {
+    const nodes = [
+      { node_id: "4234f71bf7f440a3b76446ef0df166a5", name: "ws.gleb.tv", status: "online" },
+      { node_id: "ab63e634ba5e4f959913f3705ec3100a", name: "gen.glebtv.ru", status: "online" },
+      { node_id: "ffffffffffffffffffffffffffffffff", name: "sleeping", status: "offline" },
+    ];
+    const catalog = {
+      object: "list",
+      data: [{ id: "qwen4-35b-a3b-fitq-4.0bpw", name: "Qwen4-35B-A3B", state: "cold", context_length: 524288 }],
+    };
+    const fetchFn = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      const body = url.pathname === "/api/v1/nodes" ? nodes : catalog;
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchFn);
+
+    // Real resolveHeaders resolves literal values (a node id has no `$`).
+    const settings = makeSettingsStub({
+      resolveHeaders: vi.fn((_id: string, headers?: Record<string, string>) =>
+        headers && Object.keys(headers).length > 0 ? headers : undefined,
+      ),
+      resolvePollingInterval: vi.fn(async () => 10),
+    });
+    const platformOptions: ServerOptions = {
+      baseUrl: "https://krasichki.ru",
+      kind: "krasichki",
+      customId: "krasichki",
+      customName: "platform",
+      apiKey: "kk_test",
+      nodes: true,
+    };
+    const platform = new PlatformServer(
+      settings,
+      platformOptions,
+      createApiClient(settings, platformOptions, fetchFn as unknown as typeof globalThis.fetch),
+    );
+    const manager = new ServerManager(settings, {
+      create: async () => ({ server: platform, status: ServerStatus.READY }),
+    });
+    vi.mocked(settings.resolveServerConfigs).mockResolvedValue([platformOptions]);
+
+    await manager.update(mockPi);
+
+    const registered = vi
+      .mocked(mockPi.registerProvider)
+      .mock.calls.map(([id, config]) => ({
+        id,
+        name: config.name,
+        headers: config.headers,
+        models: config.models?.map((m) => m.id),
+      }));
+
+    expect(registered).toEqual([
+      {
+        id: "krasichki",
+        name: "Krasichki (platform)",
+        headers: undefined,
+        models: ["qwen4-35b-a3b-fitq-4.0bpw"],
+      },
+      {
+        id: "krasichki-ws-gleb-tv-5a6d3b",
+        name: "Krasichki (ws.gleb.tv)",
+        headers: { "x-node-id": "4234f71bf7f440a3b76446ef0df166a5" },
+        models: ["qwen4-35b-a3b-fitq-4.0bpw"],
+      },
+      {
+        id: "krasichki-gen-glebtv-ru-0b47d2",
+        name: "Krasichki (gen.glebtv.ru)",
+        headers: { "x-node-id": "ab63e634ba5e4f959913f3705ec3100a" },
+        models: ["qwen4-35b-a3b-fitq-4.0bpw"],
+      },
+    ]);
+  });
 });
 
 describe("ServerManager", () => {

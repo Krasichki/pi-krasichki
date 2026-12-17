@@ -24,6 +24,31 @@ export const API_TYPE = "openai-completions";
 export const API_KEY_PLACEHOLDER = "sk-placeholder";
 
 /**
+ * Provider ID of the krasichki.ru platform itself (the gateway route: the
+ * platform picks a node). Per-node providers are `${PLATFORM_PROVIDER_ID}-<slug>`.
+ */
+export const PLATFORM_PROVIDER_ID = "krasichki";
+
+/**
+ * Header that pins a platform-gateway request to one node.
+ */
+export const NODE_HEADER = "x-node-id";
+
+/**
+ * Floor for the platform's probe timeout. `serverTimeout` defaults to a
+ * second, which is right for a llama.cpp server on localhost and far too
+ * short for a cloud round trip: krasichki.ru's `/v1/models` routinely takes
+ * 1-2 seconds.
+ */
+export const PLATFORM_MIN_TIMEOUT = 10_000;
+
+/**
+ * Default wait (ms) for a cold platform model to become ready. A cold
+ * 35B checkpoint on the platform takes minutes, not seconds.
+ */
+export const DEFAULT_WARMUP_TIMEOUT = 600_000;
+
+/**
  * The default URL if the resolver couldn't find it
  */
 export const DEFAULT_SERVER_URL = "http://127.0.0.1:9931";

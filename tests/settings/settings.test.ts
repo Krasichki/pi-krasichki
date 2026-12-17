@@ -1022,6 +1022,174 @@ describe("Server with overrides", () => {
   });
 });
 
+describe("platform (krasichki.ru) resolution", () => {
+  const mockGetAgentDir = vi.mocked(getAgentDir);
+  let savedServerUrl: string | undefined;
+  let savedPlatformKey: string | undefined;
+  const mockGetProjectSettings = vi.mocked(
+    mockSettingsManager.getProjectSettings,
+  );
+  const mockGetGlobalSettings = vi.mocked(
+    mockSettingsManager.getGlobalSettings,
+  );
+
+  afterEach(() => {
+    if (savedServerUrl !== undefined)
+      process.env.KRASICHKI_SERVER_URL = savedServerUrl;
+    if (savedPlatformKey !== undefined)
+      process.env.KRASICHKI_KEY = savedPlatformKey;
+    else delete process.env.KRASICHKI_KEY;
+  });
+
+  beforeEach(() => {
+    savedServerUrl = process.env.KRASICHKI_SERVER_URL;
+    savedPlatformKey = process.env.KRASICHKI_KEY;
+    delete process.env.KRASICHKI_SERVER_URL;
+    delete process.env.KRASICHKI_KEY;
+    vi.clearAllMocks();
+    mockGetAgentDir.mockReturnValue("/fake/agent/dir");
+    mockGetProjectSettings.mockReturnValue({});
+    mockGetGlobalSettings.mockReturnValue({});
+    mockReadStoredCredential.mockReturnValue(undefined);
+    manager = SettingsService.create();
+  });
+
+  it("adds the platform provider when krasichkiSettings.url is set", async () => {
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru/", key: "kk_literal" },
+    });
+
+    const configs = await manager.resolveServerConfigs();
+
+    expect(configs).toHaveLength(1);
+    expect(configs[0]).toMatchObject({
+      baseUrl: "https://krasichki.ru",
+      kind: "krasichki",
+      customId: "krasichki",
+      apiKey: "kk_literal",
+      nodes: true,
+    });
+  });
+
+  it("does not fall back to the local default URL once the platform is configured", async () => {
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru", key: "kk_literal" },
+    });
+
+    const configs = await manager.resolveServerConfigs();
+
+    expect(configs.map((c) => c.baseUrl)).toEqual(["https://krasichki.ru"]);
+  });
+
+  it("keeps plain servers alongside the platform", async () => {
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: {
+        url: "https://krasichki.ru",
+        key: "kk_literal",
+        servers: [{ url: "http://127.0.0.1:8080", name: "local" }],
+      },
+    });
+
+    const configs = await manager.resolveServerConfigs();
+
+    expect(configs.map((c) => c.baseUrl)).toEqual([
+      "https://krasichki.ru",
+      "http://127.0.0.1:8080",
+    ]);
+    expect(configs[1].kind).toBeUndefined();
+  });
+
+  it("leaves the extension untouched when url is absent", async () => {
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { key: "kk_literal" },
+    });
+
+    const configs = await manager.resolveServerConfigs();
+
+    expect(configs.map((c) => c.baseUrl)).toEqual([DEFAULT_SERVER_URL]);
+    expect(configs[0].kind).toBeUndefined();
+  });
+
+  it("warns and ignores an invalid platform URL", async () => {
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "krasichki.ru" },
+    });
+
+    const configs = await manager.resolveServerConfigs();
+    const warnings = manager.takeWarnings();
+
+    expect(configs.map((c) => c.baseUrl)).toEqual([DEFAULT_SERVER_URL]);
+    expect(warnings.join("\n")).toContain("invalid platform url");
+  });
+
+  it("resolves $VAR in the key", async () => {
+    process.env.KRASICHKI_KEY = "kk_from_env";
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru", key: "$KRASICHKI_KEY" },
+    });
+
+    const [platform] = await manager.resolveServerConfigs();
+
+    expect(platform.apiKey).toBe("kk_from_env");
+  });
+
+  it("reads the key from KRASICHKI_KEY when settings key is absent", async () => {
+    process.env.KRASICHKI_KEY = "kk_env_only";
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru" },
+    });
+
+    const [platform] = await manager.resolveServerConfigs();
+
+    expect(platform.apiKey).toBe("kk_env_only");
+  });
+
+  it("falls back to the stored krasichki credential", async () => {
+    mockReadStoredCredential.mockImplementation((id: string) =>
+      id === "krasichki" ? { type: "api_key", key: "kk_stored" } : undefined,
+    );
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru" },
+    });
+
+    const [platform] = await manager.resolveServerConfigs();
+
+    expect(platform.apiKey).toBe("kk_stored");
+  });
+
+  it("resolves per-node providers off by default only when asked", async () => {
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru", nodes: false },
+    });
+
+    const [platform] = await manager.resolveServerConfigs();
+
+    expect(platform.nodes).toBe(false);
+  });
+
+  it("warns when the configured key does not resolve and falls back to env", async () => {
+    process.env.KRASICHKI_KEY = "kk_env_fallback";
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru", key: "$MISSING_VAR" },
+    });
+
+    const [platform] = await manager.resolveServerConfigs();
+    const warnings = manager.takeWarnings();
+
+    expect(platform.apiKey).toBe("kk_env_fallback");
+    expect(warnings.join("\n")).toContain("did not resolve");
+  });
+
+  it("resolves warmupTimeout with a 10 minute default", async () => {
+    expect(await manager.resolveWarmupTimeout()).toBe(600000);
+
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { warmupTimeout: 30000 },
+    });
+    expect(await manager.resolveWarmupTimeout()).toBe(30000);
+  });
+});
+
 describe("resolveServerConfigs passes overrides", () => {
   const mockGetAgentDir = vi.mocked(getAgentDir);
   let savedKrasichkiServerUrl: string | undefined;

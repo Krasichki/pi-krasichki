@@ -84,6 +84,10 @@ export abstract class Server {
    * URL-based ID while the custom entry is still the placeholder.
    */
   get apiKey(): string {
+    // Platform entries carry their key pre-resolved: one platform key is
+    // shared by the gateway provider and every node provider, so it has no
+    // per-provider credential entry of its own.
+    if (this.options.apiKey) return this.options.apiKey;
     return ServerIds.resolveKey(
       (id) => this.resolver.resolveApiKey(id),
       this.baseUrl,

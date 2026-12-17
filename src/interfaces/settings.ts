@@ -158,6 +158,32 @@ export interface KrasichkiServer {
  */
 export interface KrasichkiSettings {
   /**
+   * Base URL of the krasichki.ru platform (e.g. `https://krasichki.ru`).
+   *
+   * When set, the platform becomes a server of its own: its models are
+   * loaded and unloaded through the platform with {@link key}, and every
+   * online node of the account is registered as a separate provider so a
+   * session (or a subagent) can pick a node explicitly.
+   */
+  url?: string;
+  /**
+   * Platform API key: a literal, `$VAR`, or `!command`. Prefer `$VAR`
+   * (e.g. `$KRASICHKI_KEY`) or an `auth.json` credential over a literal.
+   * Falls back to the `KRASICHKI_KEY` environment variable and then to the
+   * credential stored for the `krasichki` provider.
+   */
+  key?: string;
+  /**
+   * Whether to register one provider per online platform node.
+   * @default true
+   */
+  nodes?: boolean;
+  /**
+   * Maximum time (ms) to wait for a cold platform model to warm up.
+   * @default 600000
+   */
+  warmupTimeout?: number;
+  /**
    * List of servers to connect to.
    * @default []
    */
