@@ -12,7 +12,7 @@ import type { ServerManager } from "../server";
 import type { SettingsService } from "../../settings/settings";
 
 /**
- * Interactive model selection/action flow for the `/models` command.
+ * Interactive model selection/action flow for the `/krasichki` command.
  *
  * Owns the select-model → select-action loop and the per-status action
  * tables, plus the non-blocking model load pipeline (progress events,

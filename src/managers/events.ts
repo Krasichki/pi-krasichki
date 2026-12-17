@@ -234,7 +234,7 @@ export class EventManager {
     if (level === "off" || !serverModel.reasoning)
       return { ...payload, chat_template_kwargs: { enable_thinking: false } };
 
-    // Reasoning model: arm the budget sampler so /models rush can
+    // Reasoning model: arm the budget sampler so /krasichki rush can
     // force-end reasoning mid-stream at any level.
     const reasoning_control = true;
 
@@ -346,7 +346,7 @@ export class EventManager {
     let interval: number;
     // Set once this load is stopped (session switch proceeding): kills the
     // feedback loop and makes the post-load continuation a no-op. The HTTP
-    // load itself still completes — llama-server ends up loaded; the new
+    // load itself still completes — the model ends up loaded; the new
     // session's autoload rejoins it (load() is idempotent).
     let stopped = false;
     const cleanups = new Set<() => void>();

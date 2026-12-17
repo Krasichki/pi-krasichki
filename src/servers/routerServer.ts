@@ -1,7 +1,7 @@
 import { FALLBACK_CTX } from "../constants";
 import { Mode } from "../enums/mode";
 import { Status } from "../enums/status";
-import { LlamaCppServer } from "./llamaCppServer";
+import { PropsServer } from "./propsServer";
 
 /**
  * Server subclass for llama.cpp routers (multi-model mode).
@@ -9,7 +9,7 @@ import { LlamaCppServer } from "./llamaCppServer";
  * Uses the same status resolution as `SingleServer` but extracts
  * context size from the model's CLI args when unloaded.
  */
-export class RouterServer extends LlamaCppServer {
+export class RouterServer extends PropsServer {
   override mode: Mode = Mode.ROUTER;
 
   /**
@@ -60,10 +60,10 @@ export class RouterServer extends LlamaCppServer {
    * Short-circuits models that are not LOADED or SLEEPING (mirror of
    * `loadModel`'s early check): models in any other state emit no
    * "unloaded" transition, so waiting for an SSE "unloaded" event would
-   * stall until the polling timeout (this is what froze `/models unload`),
+   * stall until the polling timeout (this is what froze `/krasichki unload`),
    * and unloading them may be rejected by the server outright.
    *
-   * Subscribes to SSE *before* issuing the unload POST: llama-server
+   * Subscribes to SSE *before* issuing the unload POST: the server
    * emits the terminal "unloaded" status change as soon as the unload
    * runs, so subscribing afterwards can miss the event entirely.
    *

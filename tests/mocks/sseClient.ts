@@ -1,12 +1,12 @@
-import type { LlamaServerChannel } from "../../src/sse/llamaServerChannel";
+import type { ServerChannel } from "../../src/sse/serverChannel";
 import type { SSECallback, SSEEvent } from "../../src/sse/types";
 import { vi } from "vitest";
 
 /**
- * Minimal LlamaServerChannel mock — stubs the public API and exposes a
+ * Minimal ServerChannel mock — stubs the public API and exposes a
  * `modelCallbacks` Map so tests can grab handlers and emit events.
  */
-export const createMockLlamaServerChannel = (): LlamaServerChannel => {
+export const createMockServerChannel = (): ServerChannel => {
   const modelCallbacks = new Map<string, SSECallback[]>();
 
   return {
@@ -28,7 +28,7 @@ export const createMockLlamaServerChannel = (): LlamaServerChannel => {
         new Promise<{ status: string; exit_code?: number }>(() => {}),
     ),
     disconnect: vi.fn(),
-  } as unknown as LlamaServerChannel;
+  } as unknown as ServerChannel;
 };
 
 /**
@@ -36,7 +36,7 @@ export const createMockLlamaServerChannel = (): LlamaServerChannel => {
  * Returns true if a handler was found and called.
  */
 export const dispatchToMockChannel = (
-  channel: LlamaServerChannel,
+  channel: ServerChannel,
   event: SSEEvent,
 ): boolean => {
   // Access the internal modelCallbacks via the mock's subscribeToProgress

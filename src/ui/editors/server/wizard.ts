@@ -1,4 +1,4 @@
-import type { LlamaServer } from "../../../interfaces/settings";
+import type { KrasichkiServer } from "../../../interfaces/settings";
 import type { DialogFactory } from "../../dialog/factory";
 import type { InputDialog } from "../../dialog/input";
 import { FieldMessages, TITLES } from "../../strings";
@@ -14,9 +14,9 @@ interface WizardStepSpec {
 /**
  * State machine for the add-server wizard (URL → optional ID → optional name).
  *
- * The wizard state is just a growing `LlamaServer`: each step applies its
+ * The wizard state is just a growing `KrasichkiServer`: each step applies its
  * committed value through the field definition's `apply` (backed by
- * {@link LlamaServerBuilder}, so the unset-on-empty rule for `id`/`name`
+ * {@link ServerBuilder}, so the unset-on-empty rule for `id`/`name`
  * is shared with field edits).
  *
  * Usage:
@@ -41,10 +41,10 @@ export class ServerWizard {
     { def: ServerFields.byId("name"), note: "(optional)" },
   ];
 
-  private server: LlamaServer = { url: "" };
+  private server: KrasichkiServer = { url: "" };
   private stepIndex = 0;
   private dialog: InputDialog | null = null;
-  private onComplete: ((server: LlamaServer) => void) | null = null;
+  private onComplete: ((server: KrasichkiServer) => void) | null = null;
   private onCancel: (() => void) | null = null;
 
   constructor(
@@ -57,7 +57,7 @@ export class ServerWizard {
 
   /** Start the wizard at the first step (URL). Focus is managed by the
    * caller (the containing editor's `openDialog`). */
-  start(onComplete: (server: LlamaServer) => void, onCancel: () => void): void {
+  start(onComplete: (server: KrasichkiServer) => void, onCancel: () => void): void {
     this.onComplete = onComplete;
     this.onCancel = onCancel;
     this.server = { url: "" };

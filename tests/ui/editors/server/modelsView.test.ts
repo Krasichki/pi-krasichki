@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 import { initTheme } from "@earendil-works/pi-coding-agent";
-import { LlamaServerBuilder } from "../../../../src/ui/editors/server/serverBuilder";
+import { ServerBuilder } from "../../../../src/ui/editors/server/serverBuilder";
 import { ServerItemBuilder } from "../../../../src/ui/editors/server/itemBuilder";
 import { ModelsFilterController } from "../../../../src/ui/controllers/modelsFilterController";
 import { DialogFactory } from "../../../../src/ui/dialog/factory";
 import { createMockTui } from "../../../mocks/tui";
 import { createMockTheme } from "../../../mocks/theme";
-import type { LlamaServer } from "../../../../src/interfaces/settings";
+import type { KrasichkiServer } from "../../../../src/interfaces/settings";
 import type { SettingsService } from "../../../../src/settings/settings";
 
-const makeServer = (overrides: Partial<LlamaServer> = {}): LlamaServer =>
+const makeServer = (overrides: Partial<KrasichkiServer> = {}): KrasichkiServer =>
   ({
     url: "http://127.0.0.1:9931",
     ...overrides,
-  }) as LlamaServer;
+  }) as KrasichkiServer;
 
-describe("LlamaServerBuilder models mutators", () => {
+describe("ServerBuilder models mutators", () => {
   it("should append entries to the models filter", () => {
-    const server = LlamaServerBuilder.from(makeServer())
+    const server = ServerBuilder.from(makeServer())
       .addModel("m1")
       .addModel("-m2")
       .build();
@@ -25,7 +25,7 @@ describe("LlamaServerBuilder models mutators", () => {
   });
 
   it("should remove one entry by index", () => {
-    const server = LlamaServerBuilder.from(
+    const server = ServerBuilder.from(
       makeServer({ models: ["m1", "m2", "m3"] }),
     )
       .removeModelAt(1)
@@ -34,7 +34,7 @@ describe("LlamaServerBuilder models mutators", () => {
   });
 
   it("should delete the models key when the last entry is removed", () => {
-    const server = LlamaServerBuilder.from(makeServer({ models: ["m1"] }))
+    const server = ServerBuilder.from(makeServer({ models: ["m1"] }))
       .removeModelAt(0)
       .build();
     expect(server).not.toHaveProperty("models");
@@ -42,13 +42,13 @@ describe("LlamaServerBuilder models mutators", () => {
 
   it("should not mutate the source server", () => {
     const source = makeServer({ models: ["m1"] });
-    LlamaServerBuilder.from(source).addModel("m2").build();
+    ServerBuilder.from(source).addModel("m2").build();
     expect(source.models).toEqual(["m1"]);
   });
 });
 
 describe("ModelsFilterController validation", () => {
-  const makeController = (server: LlamaServer) => {
+  const makeController = (server: KrasichkiServer) => {
     const view = {
       buildSettingsList: vi.fn(async () => ({ selectItem: vi.fn() })),
       setList: vi.fn(),
@@ -67,7 +67,7 @@ describe("ModelsFilterController validation", () => {
       onError: vi.fn(),
       theme: createMockTheme(),
       settings: {
-        setLlamaSettings: vi.fn(async () => {}),
+        setKrasichkiSettings: vi.fn(async () => {}),
       } as unknown as SettingsService,
     };
     const controller = new ModelsFilterController(
@@ -82,7 +82,7 @@ describe("ModelsFilterController validation", () => {
     const server = makeServer();
     const { controller, options } = makeController(server);
     await controller.saveAdd("llama-3-8b");
-    expect(options.settings.setLlamaSettings).toHaveBeenCalledWith({
+    expect(options.settings.setKrasichkiSettings).toHaveBeenCalledWith({
       servers: [{ url: server.url, models: ["llama-3-8b"] }],
     });
   });
@@ -91,7 +91,7 @@ describe("ModelsFilterController validation", () => {
     const server = makeServer({ models: ["m1"] });
     const { controller, options } = makeController(server);
     await controller.deleteSelected();
-    expect(options.settings.setLlamaSettings).toHaveBeenCalledWith({
+    expect(options.settings.setKrasichkiSettings).toHaveBeenCalledWith({
       servers: [{ url: server.url }],
     });
   });

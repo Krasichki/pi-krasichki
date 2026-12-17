@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_CTX } from "../../src/constants";
 import { Status } from "../../src/enums/status";
 import { RouterServer } from "../../src/servers/routerServer";
-import { LlamaServerChannel } from "../../src/sse/llamaServerChannel";
+import { ServerChannel } from "../../src/sse/serverChannel";
 import { createRpcFetch } from "../mocks/rpc";
 import { createMockRpc } from "../mocks/mockRpc";
 import { createMockApiClient } from "../mocks/apiClient";
@@ -31,8 +31,8 @@ const createServer = (overrides = {}) => {
     { baseUrl: "http://127.0.0.1:9931", ...overrides },
     apiClient,
   );
-  // Create an LlamaServerChannel so `server.sse` is available for tests that need it
-  server.sse = new LlamaServerChannel(
+  // Create an ServerChannel so `server.sse` is available for tests that need it
+  server.sse = new ServerChannel(
     "http://127.0.0.1:9931",
     apiClient,
     resolver,

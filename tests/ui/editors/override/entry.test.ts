@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { LlamaServer } from "../../../../src/interfaces/settings";
+import type { KrasichkiServer } from "../../../../src/interfaces/settings";
 import { OverrideEntry } from "../../../../src/ui/editors/override/entry";
 
 describe("OverrideEntry.listFrom", () => {
   it("returns entries from a server's overrides map", () => {
-    const server: LlamaServer = {
+    const server: KrasichkiServer = {
       url: "http://localhost:8080",
       overrides: {
         "gpt-*": { reasoning: false },
@@ -21,12 +21,12 @@ describe("OverrideEntry.listFrom", () => {
   });
 
   it("returns an empty array when overrides is undefined", () => {
-    const server: LlamaServer = { url: "http://localhost:8080" };
+    const server: KrasichkiServer = { url: "http://localhost:8080" };
     expect(OverrideEntry.listFrom(server)).toEqual([]);
   });
 
   it("returns an empty array when overrides is null", () => {
-    const server: LlamaServer = {
+    const server: KrasichkiServer = {
       url: "http://localhost:8080",
       overrides: null as unknown as Record<string, { reasoning: boolean }>,
     };
@@ -34,7 +34,7 @@ describe("OverrideEntry.listFrom", () => {
   });
 
   it("preserves iteration order of the overrides map", () => {
-    const server: LlamaServer = {
+    const server: KrasichkiServer = {
       url: "http://localhost:8080",
       overrides: {
         zebra: { reasoning: true },
@@ -49,12 +49,12 @@ describe("OverrideEntry.listFrom", () => {
   });
 
   it("handles a server with an empty overrides object", () => {
-    const server: LlamaServer = { url: "http://localhost:8080", overrides: {} };
+    const server: KrasichkiServer = { url: "http://localhost:8080", overrides: {} };
     expect(OverrideEntry.listFrom(server)).toEqual([]);
   });
 
   it("handles an undefined server", () => {
-    expect(OverrideEntry.listFrom(undefined as unknown as LlamaServer)).toEqual(
+    expect(OverrideEntry.listFrom(undefined as unknown as KrasichkiServer)).toEqual(
       [],
     );
   });

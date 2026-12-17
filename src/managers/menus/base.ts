@@ -2,7 +2,7 @@ import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { tuiRequired } from "../../ui/notifyMessages";
 
 /**
- * Base class for /models subcommand menus.
+ * Base class for /krasichki subcommand menus.
  *
  * Provides a protected `label` (used in TUI-mode warnings) and
  * `checkTUIMode()` which returns `false` when the context is not

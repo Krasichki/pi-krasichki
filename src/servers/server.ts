@@ -12,7 +12,7 @@ import type {
 } from "../interfaces/server";
 import type { ModelOverride } from "../interfaces/settings";
 import { Model } from "../models/model";
-import { LlamaServerChannel } from "../sse/llamaServerChannel";
+import { ServerChannel } from "../sse/serverChannel";
 import { ServerIds } from "../utils/serverIds";
 import { warnUser } from "../ui/notifyMessages";
 
@@ -23,7 +23,7 @@ import { warnUser } from "../ui/notifyMessages";
  */
 export abstract class Server {
   readonly models: Model[] = [];
-  sse?: LlamaServerChannel;
+  sse?: ServerChannel;
   private warnings: string[] = [];
 
   constructor(
@@ -92,7 +92,7 @@ export abstract class Server {
   }
 
   /**
-   * Resolves the server's custom headers (`llamaSettings.servers[].headers`)
+   * Resolves the server's custom headers (`krasichkiSettings.servers[].headers`)
    * through the injected settings resolver. `undefined` when none are set.
    */
   get headers(): Record<string, string> | undefined {
@@ -104,7 +104,7 @@ export abstract class Server {
    */
   async initialize(): Promise<void> {
     this.sse?.disconnect();
-    this.sse = new LlamaServerChannel(
+    this.sse = new ServerChannel(
       this.baseUrl,
       this.apiClient,
       this.resolver,
@@ -131,7 +131,7 @@ export abstract class Server {
 
   /**
    * Returns and clears warnings collected during initialization
-   * (from applying `llamaSettings.servers[].models`).
+   * (from applying `krasichkiSettings.servers[].models`).
    */
   takeWarnings(): string[] {
     const warnings = [...this.warnings];
@@ -140,7 +140,7 @@ export abstract class Server {
   }
 
   /**
-   * Applies the `llamaSettings.servers[].models` filter to a server's
+   * Applies the `krasichkiSettings.servers[].models` filter to a server's
    * reported model IDs. Plain entries are an allowlist (replacing the
    * reported list); `-name` entries remove from the current list, in
    * order; a `+name` or non-string entry makes the whole array malformed

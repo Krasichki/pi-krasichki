@@ -4,7 +4,7 @@ import type { Model } from "../models/model";
  * Tracks models whose load is currently in flight.
  *
  * Shared between `EventManager` (which adds/removes as loads start and
- * finish) and `/models reload` (which pre-populates the set so the
+ * finish) and `/krasichki reload` (which pre-populates the set so the
  * session-switch guard fires before the first load even starts). Loads run
  * concurrently, so the set is the single source of truth: it is non-empty
  * exactly while the session-switch guard must warn.

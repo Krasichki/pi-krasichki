@@ -56,7 +56,7 @@ describe("Server.check", () => {
   });
 
   it("should return UNREACHABLE when health returns a non-200 status", async () => {
-    // llama-server answers 503 while a model is loading
+    // krasichki answers 503 while a model is loading
     const fetchMock = stubFetch(async () => ({
       ok: false,
       status: 503,

@@ -1,4 +1,4 @@
-import type { LlamaSettings } from "../../interfaces/settings";
+import type { KrasichkiSettings } from "../../interfaces/settings";
 import { SettingsItem, type ValidationResult } from "../base";
 import { formatMs, parseMs, POLLING_PRESETS } from "../options";
 
@@ -12,12 +12,12 @@ export class PollingTimeoutSettingsItem extends SettingsItem<number> {
     return 60000;
   }
 
-  format(config: LlamaSettings): string {
+  format(config: KrasichkiSettings): string {
     const value = config[this.id] ?? PollingTimeoutSettingsItem.defaultValue;
     return formatMs(value);
   }
 
-  setConfig(_config: LlamaSettings, value: string): ValidationResult {
+  setConfig(_config: KrasichkiSettings, value: string): ValidationResult {
     const parsed = parseMs(value);
     if (!POLLING_PRESETS.includes(parsed)) {
       return { valid: false, errors: [`Invalid polling timeout: "${value}"`] };

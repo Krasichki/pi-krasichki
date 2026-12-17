@@ -1,5 +1,5 @@
 /**
- * The structure of llama-server's /models endpoint
+ * The structure of the server's /v1/models endpoint
  *
  * In single mode, the `models` property is not returned
  * In router mode, everything is used

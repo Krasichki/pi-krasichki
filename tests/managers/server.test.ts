@@ -59,9 +59,9 @@ describe("ServerManager", () => {
 
     expect(mockPi.registerProvider).toHaveBeenCalledTimes(2);
     expect(mockPi.registerProvider).toHaveBeenCalledWith(
-      "llama-server=http://127.0.0.1:9931",
+      "krasichki=http://127.0.0.1:9931",
       expect.objectContaining({
-        name: "Llama.cpp (http://127.0.0.1:9931)",
+        name: "Krasichki (http://127.0.0.1:9931)",
         baseUrl: "http://127.0.0.1:9931/v1",
         api: "openai-completions",
         apiKey: "key-1",
@@ -69,9 +69,9 @@ describe("ServerManager", () => {
       }),
     );
     expect(mockPi.registerProvider).toHaveBeenCalledWith(
-      "llama-server=http://127.0.0.1:8081",
+      "krasichki=http://127.0.0.1:8081",
       expect.objectContaining({
-        name: "Llama.cpp (http://127.0.0.1:8081)",
+        name: "Krasichki (http://127.0.0.1:8081)",
         baseUrl: "http://127.0.0.1:8081/v1",
         api: "openai-completions",
         apiKey: "key-2",
@@ -98,7 +98,7 @@ describe("ServerManager", () => {
     await manager.update(mockPi);
 
     expect(mockPi.registerProvider).toHaveBeenCalledWith(
-      "llama-server=http://127.0.0.1:9931",
+      "krasichki=http://127.0.0.1:9931",
       expect.objectContaining({
         headers: { "CF-Access-Client-Id": "resolved-id" },
       }),
@@ -110,7 +110,7 @@ describe("ServerManager", () => {
       toProviderConfig: vi.fn().mockResolvedValue({ id: "test-model" }),
     });
     // Credential migrated: stored under the old URL-based ID only.
-    const urlId = "llama-server=http://127.0.0.1:9931";
+    const urlId = "krasichki=http://127.0.0.1:9931";
     vi.mocked(settingsStub.resolveApiKey).mockImplementation((id) =>
       id === urlId ? "sk-legacy" : "sk-placeholder",
     );
@@ -185,7 +185,7 @@ describe("ServerManager", () => {
       await manager.update(mockPi);
 
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:8081",
+        "krasichki=http://127.0.0.1:8081",
         expect.objectContaining({ baseUrl: "http://127.0.0.1:8081/v1" }),
       );
       expect(manager.servers).toHaveLength(2);
@@ -235,7 +235,7 @@ describe("ServerManager", () => {
       // Both SSE managers are disconnected because the Server objects are replaced.
       expect(mockPi.unregisterProvider).toHaveBeenCalledTimes(1);
       expect(mockPi.unregisterProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:8081",
+        "krasichki=http://127.0.0.1:8081",
       );
       expect(disconnectRemoved).toHaveBeenCalledTimes(1);
       expect(disconnectKept).toHaveBeenCalledTimes(1);
@@ -267,14 +267,14 @@ describe("ServerManager", () => {
       await manager.update(mockPi);
 
       expect(mockPi.unregisterProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:9931",
+        "krasichki=http://127.0.0.1:9931",
       );
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:9090",
+        "krasichki=http://127.0.0.1:9090",
         expect.objectContaining({ baseUrl: "http://127.0.0.1:9090/v1" }),
       );
       expect(manager.servers[0]?.providerId).toBe(
-        "llama-server=http://127.0.0.1:9090",
+        "krasichki=http://127.0.0.1:9090",
       );
     });
 
@@ -305,7 +305,7 @@ describe("ServerManager", () => {
       expect(mockPi.unregisterProvider).not.toHaveBeenCalled();
       expect(vi.mocked(mockPi.registerProvider).mock.calls.at(-1)).toEqual([
         "my-custom-id",
-        expect.objectContaining({ name: "Llama.cpp (B)" }),
+        expect.objectContaining({ name: "Krasichki (B)" }),
       ]);
       expect(manager.servers[0]?.providerId).toBe("my-custom-id");
     });
@@ -352,8 +352,8 @@ describe("ServerManager", () => {
     });
   });
 
-  describe("timeout → skip → retry via /models", () => {
-    it("should skip a TIMEOUT server on init, then register it on /models", async () => {
+  describe("timeout → skip → retry via /krasichki", () => {
+    it("should skip a TIMEOUT server on init, then register it on /krasichki", async () => {
       const server1 = createMockServer({
         options: { baseUrl: "http://127.0.0.1:9931" },
       });
@@ -384,24 +384,24 @@ describe("ServerManager", () => {
 
       expect(mockPi.registerProvider).toHaveBeenCalledTimes(1);
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:8081",
+        "krasichki=http://127.0.0.1:8081",
         expect.objectContaining({ baseUrl: "http://127.0.0.1:8081/v1" }),
       );
       expect(manager.getWarnings()).toHaveLength(1);
 
-      // Phase 2: /models without timeout → both register
+      // Phase 2: /krasichki without timeout → both register
       vi.mocked(mockPi.registerProvider).mockClear();
 
       await manager.update(mockPi);
 
       expect(mockPi.registerProvider).toHaveBeenCalledTimes(2);
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:9931",
+        "krasichki=http://127.0.0.1:9931",
         expect.objectContaining({ baseUrl: "http://127.0.0.1:9931/v1" }),
       );
     });
 
-    it("should skip an UNREACHABLE server on init, then register it on /models", async () => {
+    it("should skip an UNREACHABLE server on init, then register it on /krasichki", async () => {
       const server1 = createMockServer({
         options: { baseUrl: "http://127.0.0.1:9931" },
       });
@@ -432,22 +432,22 @@ describe("ServerManager", () => {
 
       expect(mockPi.registerProvider).toHaveBeenCalledTimes(1);
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:8081",
+        "krasichki=http://127.0.0.1:8081",
         expect.objectContaining({ baseUrl: "http://127.0.0.1:8081/v1" }),
       );
       expect(manager.getErrors()).toContain(
-        "[pi-llama-cpp]\nServer at 'http://127.0.0.1:9931' is unreachable.",
+        "[pi-krasichki]\nServer at 'http://127.0.0.1:9931' is unreachable.",
       );
       expect(manager.getWarnings()).toHaveLength(0);
 
-      // Phase 2: /models without timeout → both register
+      // Phase 2: /krasichki without timeout → both register
       vi.mocked(mockPi.registerProvider).mockClear();
 
       await manager.update(mockPi);
 
       expect(mockPi.registerProvider).toHaveBeenCalledTimes(2);
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:9931",
+        "krasichki=http://127.0.0.1:9931",
         expect.objectContaining({ baseUrl: "http://127.0.0.1:9931/v1" }),
       );
     });
@@ -476,7 +476,7 @@ describe("ServerManager", () => {
 
       expect(mockPi.registerProvider).not.toHaveBeenCalled();
       expect(manager.getErrors()).toContain(
-        "[pi-llama-cpp]\nServer at 'http://127.0.0.1:9931' is unreachable.",
+        "[pi-krasichki]\nServer at 'http://127.0.0.1:9931' is unreachable.",
       );
     });
 
@@ -502,7 +502,7 @@ describe("ServerManager", () => {
 
       expect(manager.servers).toHaveLength(0);
       expect(manager.getErrors()).toContain(
-        "[pi-llama-cpp]\nServer at 'http://127.0.0.1:9931' is unreachable.",
+        "[pi-krasichki]\nServer at 'http://127.0.0.1:9931' is unreachable.",
       );
     });
 
@@ -533,11 +533,11 @@ describe("ServerManager", () => {
       ]);
       expect(mockPi.registerProvider).toHaveBeenCalledTimes(1);
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:8081",
+        "krasichki=http://127.0.0.1:8081",
         expect.anything(),
       );
       expect(manager.getErrors()).toContain(
-        "[pi-llama-cpp]\nServer at 'http://127.0.0.1:9931' is unreachable.",
+        "[pi-krasichki]\nServer at 'http://127.0.0.1:9931' is unreachable.",
       );
     });
   });
@@ -553,13 +553,13 @@ describe("ServerManager", () => {
       vi.mocked(settingsStub.resolveServerConfigs).mockResolvedValue([]);
       // Warnings pushed by URL parsing during resolveServerConfigs
       vi.mocked(settingsStub.takeWarnings).mockReturnValueOnce([
-        "[pi-llama-cpp]\nIgnoring invalid server URL 'nope' (needs http(s)://)",
+        "[pi-krasichki]\nIgnoring invalid server URL 'nope' (needs http(s)://)",
       ]);
 
       await manager.update(mockPi);
 
       expect(manager.getWarnings()).toEqual([
-        "[pi-llama-cpp]\nIgnoring invalid server URL 'nope' (needs http(s)://)",
+        "[pi-krasichki]\nIgnoring invalid server URL 'nope' (needs http(s)://)",
       ]);
     });
   });
@@ -582,9 +582,9 @@ describe("ServerManager", () => {
         "Server at 'http://127.0.0.1:9931' is unreachable.",
       );
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
-        "llama-server=http://127.0.0.1:9931",
+        "krasichki=http://127.0.0.1:9931",
         expect.objectContaining({
-          name: "Llama.cpp (http://127.0.0.1:9931)",
+          name: "Krasichki (http://127.0.0.1:9931)",
           baseUrl: "http://127.0.0.1:9931/v1",
           models: [],
         }),
@@ -613,7 +613,7 @@ describe("ServerManager", () => {
       expect(mockPi.registerProvider).toHaveBeenCalledWith(
         "my-server",
         expect.objectContaining({
-          name: "Llama.cpp (Test)",
+          name: "Krasichki (Test)",
           baseUrl: "http://127.0.0.1:9931/v1",
           models: [],
         }),

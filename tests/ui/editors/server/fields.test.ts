@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ServerFields } from "../../../../src/ui/editors/server/fields";
-import type { LlamaServer } from "../../../../src/interfaces/settings";
+import type { KrasichkiServer } from "../../../../src/interfaces/settings";
 
-const makeServer = (overrides: Partial<LlamaServer> = {}): LlamaServer =>
+const makeServer = (overrides: Partial<KrasichkiServer> = {}): KrasichkiServer =>
   ({
     url: "http://127.0.0.1:9931",
     id: "my-server",
     name: "My Server",
     ...overrides,
-  }) as LlamaServer;
+  }) as KrasichkiServer;
 
 describe("ServerFields", () => {
   it("should have exactly 3 fields", () => {

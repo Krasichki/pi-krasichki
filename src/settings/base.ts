@@ -1,11 +1,11 @@
-import type { LlamaSettings } from "../interfaces/settings";
+import type { KrasichkiSettings } from "../interfaces/settings";
 
 /**
  * Validation result returned by `setConfig`.
  */
 export interface ValidationResult {
   valid: boolean;
-  config?: Partial<LlamaSettings>;
+  config?: Partial<KrasichkiSettings>;
   errors?: string[];
 }
 
@@ -23,7 +23,7 @@ export interface ValidationResult {
  */
 export abstract class SettingsItem<T = unknown> {
   /** @internal */ protected _type!: T;
-  abstract readonly id: keyof LlamaSettings & string;
+  abstract readonly id: keyof KrasichkiSettings & string;
   abstract readonly label: string;
   abstract readonly description: string;
   readonly values?: string[];
@@ -32,12 +32,12 @@ export abstract class SettingsItem<T = unknown> {
    * Formats the current value from config into a display string.
    * Always returns a string (falls back to default when config value is absent).
    */
-  abstract format(config: LlamaSettings): string;
+  abstract format(config: KrasichkiSettings): string;
 
   /**
    * Validates and writes a new value. Returns a partial config to persist.
    */
-  abstract setConfig(config: LlamaSettings, value: string): ValidationResult;
+  abstract setConfig(config: KrasichkiSettings, value: string): ValidationResult;
 
   /**
    * Returns the default value for this setting.

@@ -4,7 +4,7 @@ import type { SettingsService } from "../../settings/settings";
 import { BaseMenu } from "./base";
 
 /**
- * Interactive settings menu for scalar `llamaSettings` fields.
+ * Interactive settings menu for scalar `krasichkiSettings` fields.
  *
  * No provider re-registration needed — sortBy, timeouts, and similar
  * scalar settings don't affect the model registry.

@@ -34,7 +34,7 @@ describe("RushMenu", () => {
       modelId: "model-a",
       serverUrl: "http://localhost:9931",
       completionId: "comp-123",
-      providerId: "llama-server",
+      providerId: "krasichki",
     });
 
     const postMock = vi.fn().mockResolvedValue({
@@ -69,7 +69,7 @@ describe("RushMenu", () => {
       modelId: "model-a",
       serverUrl: "http://localhost:9931",
       completionId: "comp-123",
-      providerId: "llama-server",
+      providerId: "krasichki",
     });
 
     const postMock = vi.fn().mockResolvedValue({
@@ -94,7 +94,7 @@ describe("RushMenu", () => {
       modelId: "model-a",
       serverUrl: "http://localhost:9931",
       completionId: "comp-123",
-      providerId: "llama-server",
+      providerId: "krasichki",
     });
 
     const postMock = vi.fn().mockRejectedValue(new Error("network fail"));
@@ -136,7 +136,7 @@ describe("RushMenu", () => {
 
     expect(resolveApiKey).toHaveBeenCalledWith("mybox");
     expect(resolveApiKey).toHaveBeenCalledWith(
-      "llama-server=http://localhost:9931",
+      "krasichki=http://localhost:9931",
     );
     const [, init] = fetchMock.mock.calls[0];
     expect(init.headers).toMatchObject({ Authorization: "Bearer sk-real" });
@@ -149,7 +149,7 @@ describe("RushMenu", () => {
       modelId: "model-a",
       serverUrl: "http://localhost:9931",
       completionId: "comp-123",
-      providerId: "llama-server",
+      providerId: "krasichki",
       headers: { "X-Access-Token": "tok" },
     });
 

@@ -1,7 +1,7 @@
 import { SettingsManager } from "@earendil-works/pi-coding-agent";
 import { access } from "node:fs/promises";
 import { SETTINGS_KEY } from "../constants";
-import type { LlamaSettings } from "../interfaces/settings";
+import type { KrasichkiSettings } from "../interfaces/settings";
 import { SettingsStore } from "./store";
 
 /**
@@ -18,14 +18,14 @@ export class SettingsWriter {
   ) {}
 
   /**
-   * Persists multiple llamaSettings fields to settings and reloads the
+   * Persists multiple krasichkiSettings fields to settings and reloads the
    * in-memory settings so resolvers see the change immediately.
    * Writes to project `.pi/settings.json` if it exists, otherwise global.
    *
    * Rejects if the file can't be read (e.g. invalid JSON) or written —
    * in-memory state stays consistent (reload only on success).
    */
-  async setLlamaSettings(partial: Partial<LlamaSettings>): Promise<void> {
+  async setKrasichkiSettings(partial: Partial<KrasichkiSettings>): Promise<void> {
     const store = await this.resolveStore();
     await store.updateKey(SETTINGS_KEY, (current) => {
       const merged =
@@ -38,12 +38,12 @@ export class SettingsWriter {
   }
 
   /**
-   * Deletes one llamaSettings field from settings and reloads the in-memory
+   * Deletes one krasichkiSettings field from settings and reloads the in-memory
    * settings so resolvers fall back to the built-in default.
    *
    * Rejects if the file can't be read or written.
    */
-  async deleteLlamaSetting<K extends keyof LlamaSettings>(
+  async deleteKrasichkiSetting<K extends keyof KrasichkiSettings>(
     key: K,
   ): Promise<void> {
     const store = await this.resolveStore();

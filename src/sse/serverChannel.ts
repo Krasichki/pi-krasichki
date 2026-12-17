@@ -12,13 +12,13 @@ import {
 } from "./types";
 
 /**
- * SSE channel for llama-server's `/models/sse` endpoint.
+ * SSE channel for the server's `/models/sse` endpoint.
  *
- * Creates and owns a single `SSEConnection`, parses llama-server events
+ * Creates and owns a single `SSEConnection`, parses server events
  * (`status_change`, `download_progress`), and provides model-based
  * subscriptions for progress and status tracking.
  */
-export class LlamaServerChannel {
+export class ServerChannel {
   private connection: SSEConnection | null = null;
   private modelCallbacks: Map<string, SSECallback[]> = new Map();
   private sseSupported: boolean | null = null;

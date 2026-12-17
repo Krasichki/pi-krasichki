@@ -1,23 +1,23 @@
-import type { LlamaServer } from "../../../interfaces/settings";
+import type { KrasichkiServer } from "../../../interfaces/settings";
 import { ServerUrl } from "../../../utils/urls";
 import { FIELDS, type Field } from "../../strings";
 import { SettingField } from "../fields/settingField";
-import { LlamaServerBuilder } from "./serverBuilder";
+import { ServerBuilder } from "./serverBuilder";
 
 /**
  * Base class for one editable field of a server row. `apply` delegates
- * to {@link LlamaServerBuilder} so the unset-on-empty rule for `id`/
+ * to {@link ServerBuilder} so the unset-on-empty rule for `id`/
  * `name` stays in one place. Mirrors the override side's
  * `OverrideField`.
  */
-export abstract class ServerField extends SettingField<LlamaServer> {
+export abstract class ServerField extends SettingField<KrasichkiServer> {
   /** Validation function for committed values (`undefined` = accept
    * any). */
   readonly validate: ((raw: string) => string | null) | undefined = undefined;
 
   /** Applies a committed value to the server, immutably (returns the
    * updated copy). */
-  abstract apply(server: LlamaServer, value: string): LlamaServer;
+  abstract apply(server: KrasichkiServer, value: string): KrasichkiServer;
 }
 
 /** The server URL (required, validated). */
@@ -26,12 +26,12 @@ class UrlField extends ServerField {
   readonly field = FIELDS.serverUrl;
   readonly validate = ServerUrl.parse;
 
-  override currentValue(server: LlamaServer): string {
+  override currentValue(server: KrasichkiServer): string {
     return server.url;
   }
 
-  apply(server: LlamaServer, value: string): LlamaServer {
-    return LlamaServerBuilder.from(server).url(value).build();
+  apply(server: KrasichkiServer, value: string): KrasichkiServer {
+    return ServerBuilder.from(server).url(value).build();
   }
 }
 
@@ -51,12 +51,12 @@ class OptionalTextField extends ServerField {
     this.field = field;
   }
 
-  override currentValue(server: LlamaServer): string {
+  override currentValue(server: KrasichkiServer): string {
     return server[this.id] ?? "";
   }
 
-  apply(server: LlamaServer, value: string): LlamaServer {
-    const builder = LlamaServerBuilder.from(server);
+  apply(server: KrasichkiServer, value: string): KrasichkiServer {
+    const builder = ServerBuilder.from(server);
     return this.id === "id"
       ? builder.optionalId(value).build()
       : builder.optionalName(value).build();

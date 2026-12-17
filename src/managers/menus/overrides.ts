@@ -8,7 +8,7 @@ import type { SettingsService } from "../../settings/settings";
 import { BaseMenu } from "./base";
 
 /**
- * Interactive overrides editor for `llamaSettings.servers[].overrides`.
+ * Interactive overrides editor for `krasichkiSettings.servers[].overrides`.
  *
  * Re-registers providers after editing so new overrides take effect on
  * the next request.

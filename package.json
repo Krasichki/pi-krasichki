@@ -1,26 +1,27 @@
 {
-  "name": "pi-llama-cpp",
-  "version": "0.25.0",
-  "description": "Pi extension for llama.cpp integration. Supports multiple router/single/legacy/llama-swap servers.",
+  "name": "@krasichka/pi-krasichki",
+  "version": "0.1.0",
+  "description": "Расширение Pi для управления моделями на серверах Красичек (krasichki.ru). Форк pi-llama-cpp.",
   "keywords": [
     "pi",
     "pi-package",
     "pi-extension",
+    "krasichki",
     "llama-cpp"
   ],
   "type": "module",
   "files": [
     "src/**"
   ],
-  "author": "Gabriel Sanhueza",
+  "author": "Красички (форк pi-llama-cpp, автор оригинала — Gabriel Sanhueza)",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gsanhueza/pi-llama-cpp.git"
+    "url": "git+https://github.com/Krasichki/pi-krasichki.git"
   },
-  "homepage": "https://github.com/gsanhueza/pi-llama-cpp#readme",
+  "homepage": "https://github.com/Krasichki/pi-krasichki#readme",
   "bugs": {
-    "url": "https://github.com/gsanhueza/pi-llama-cpp/issues"
+    "url": "https://github.com/Krasichki/pi-krasichki/issues"
   },
   "pi": {
     "extensions": [
@@ -29,7 +30,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:cov": "vitest run --coverage"
+    "test:cov": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
   },
   "prettier": {
     "plugins": [

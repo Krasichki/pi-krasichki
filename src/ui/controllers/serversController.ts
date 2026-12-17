@@ -1,5 +1,5 @@
 import type { SettingsList, TUI } from "@earendil-works/pi-tui";
-import type { LlamaServer } from "../../interfaces/settings";
+import type { KrasichkiServer } from "../../interfaces/settings";
 import { ApiClient } from "../../api/client";
 import { Server } from "../../servers/server";
 import { ServerStatus } from "../../enums/serverStatus";
@@ -94,7 +94,7 @@ export class ServersController extends BaseListController {
   /**
    * Adds a new server: appends, persists, rebuilds, and warns if auth required.
    */
-  async addServer(server: LlamaServer): Promise<void> {
+  async addServer(server: KrasichkiServer): Promise<void> {
     const next = [...this.options.servers, server];
     const ok = await this.persistSnapshot(next);
     if (!ok) return;
@@ -122,7 +122,7 @@ export class ServersController extends BaseListController {
    * Deletes a server: finds the index by identity, persists the removal,
    * and rebuilds.
    */
-  async deleteServer(server: LlamaServer): Promise<void> {
+  async deleteServer(server: KrasichkiServer): Promise<void> {
     const idx = this.options.servers.indexOf(server);
     if (idx === -1) return;
     const next = this.options.servers.filter((_, i) => i !== idx);
@@ -167,7 +167,7 @@ export class ServersController extends BaseListController {
    * Probes the server for authentication and shows a warning if unauthorized.
    * @param server — The server to probe.
    */
-  private async warnIfAuthRequired(server: LlamaServer): Promise<void> {
+  private async warnIfAuthRequired(server: KrasichkiServer): Promise<void> {
     const ui = this.options.ui;
     if (!ui) return;
 

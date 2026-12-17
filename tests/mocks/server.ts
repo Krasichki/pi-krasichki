@@ -7,7 +7,7 @@ import { PollingTimeoutSettingsItem } from "../../src/settings/items/pollingTime
 import { ServerTimeoutSettingsItem } from "../../src/settings/items/serverTimeout";
 import type { ServerSettingsResolver } from "../../src/interfaces/server";
 import type { ServerOptions } from "../../src/interfaces/server";
-import { LlamaServerChannel } from "../../src/sse/llamaServerChannel";
+import { ServerChannel } from "../../src/sse/serverChannel";
 import { makeResolverStub } from "./settings";
 import { Model } from "../../src/models/model";
 import { SingleServer } from "../../src/servers/singleServer";
@@ -32,7 +32,7 @@ export const mockServerOptions = {} as Partial<ServerOptions>;
 
 /**
  * Default `fetchFn` for mock servers: always throws. Prevents tests from
- * ever touching a real llama-server (e.g. one listening on localhost)
+ * ever touching a real krasichki (e.g. one listening on localhost)
  * when no `fetchFn` was injected — pass `fetchFn: createRpcFetch(mockRpc)`
  * to wire a server's HTTP to the file's mock RPC.
  */
@@ -97,9 +97,9 @@ export const createMockServer = (
     apiClient,
   );
   if (models) server.models.push(...models);
-  // Create an LlamaServerChannel so `server.sse` is available for tests
+  // Create an ServerChannel so `server.sse` is available for tests
   // that call `probeSSE()` etc. — initialize() would do this in real code.
-  const sseChannel = new LlamaServerChannel(
+  const sseChannel = new ServerChannel(
     options?.baseUrl ?? defaultBaseUrl(),
     apiClient,
     effectiveResolver,

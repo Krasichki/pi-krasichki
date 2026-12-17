@@ -1,7 +1,7 @@
 import { getSettingsListTheme } from "@earendil-works/pi-coding-agent";
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import type { SettingsList } from "@earendil-works/pi-tui";
-import type { LlamaSettings } from "../../interfaces/settings";
+import type { KrasichkiSettings } from "../../interfaces/settings";
 import type { SettingsService } from "../../settings/settings";
 import { SETTINGS_ITEMS } from "../../settings/defaults";
 import { ResettableSettingsList } from "../components/resettableSettingsList";
@@ -9,13 +9,13 @@ import type { SettingsViewOptions } from "./listOptions";
 import { View } from "./view";
 
 /**
- * Interactive settings menu for scalar `llamaSettings` fields.
+ * Interactive settings menu for scalar `krasichkiSettings` fields.
  *
  * Uses a `ResettableSettingsList` for `r` (reset), `a` (add), and `d` (delete)
  * shortcuts. Enter/Space cycles values; Esc closes.
  *
  * Reads from `SettingsService` for the current config and writes
- * via `setLlamaSettings()`; write errors are notified and leave the
+ * via `setKrasichkiSettings()`; write errors are notified and leave the
  * dialog open with values unchanged.
  *
  * Boolean and sort changes apply immediately; timeout changes
@@ -23,7 +23,7 @@ import { View } from "./view";
  * on the next model load.
  */
 export class SettingsView extends View {
-  private currentConfig: LlamaSettings | null = null;
+  private currentConfig: KrasichkiSettings | null = null;
 
   /**
    * Opens the editor in a modal `ui.custom` dialog and resolves when the
@@ -52,14 +52,14 @@ export class SettingsView extends View {
   }
 
   private async initialize(): Promise<void> {
-    this.currentConfig = await this.options.settings.getLlamaSettings();
+    this.currentConfig = await this.options.settings.getKrasichkiSettings();
     if (!this.currentConfig) return;
 
     this.list = this.buildSettingsList(this.currentConfig);
     this.options.tui.requestRender();
   }
 
-  private buildSettingsList(config: LlamaSettings): SettingsList {
+  private buildSettingsList(config: KrasichkiSettings): SettingsList {
     const items = Object.values(SETTINGS_ITEMS).map((item) => ({
       id: item.id,
       label: item.label,
@@ -78,8 +78,8 @@ export class SettingsView extends View {
         return;
       }
       try {
-        await this.options.settings.setLlamaSettings(result.config!);
-        this.currentConfig = await this.options.settings.getLlamaSettings();
+        await this.options.settings.setKrasichkiSettings(result.config!);
+        this.currentConfig = await this.options.settings.getKrasichkiSettings();
         this.list?.updateValue(id, settingItem.format(this.currentConfig!));
         this.options.tui.requestRender();
       } catch (error) {
@@ -91,8 +91,8 @@ export class SettingsView extends View {
       const settingItem = SETTINGS_ITEMS[id];
       if (!settingItem) return;
       try {
-        await this.options.settings.deleteLlamaSetting(settingItem.id);
-        this.currentConfig = await this.options.settings.getLlamaSettings();
+        await this.options.settings.deleteKrasichkiSetting(settingItem.id);
+        this.currentConfig = await this.options.settings.getKrasichkiSettings();
         this.list?.updateValue(id, settingItem.format(this.currentConfig!));
         this.options.tui.requestRender();
       } catch (error) {

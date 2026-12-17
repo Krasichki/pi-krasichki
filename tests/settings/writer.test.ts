@@ -51,16 +51,16 @@ describe("SettingsWriter", () => {
     writer = new SettingsWriter(manager, globalStore, projectStore);
   });
 
-  describe("setLlamaSettings", () => {
+  describe("setKrasichkiSettings", () => {
     it("should write to project settings when the project file exists", async () => {
       mockAccess.mockResolvedValue(undefined);
       mockReadFile.mockResolvedValue("{}");
 
-      await writer.setLlamaSettings({ sortBy: "asc" });
+      await writer.setKrasichkiSettings({ sortBy: "asc" });
 
       expect(mockWriteFile).toHaveBeenCalledWith(
         `${MOCK_PROJECT_PATH}.tmp`,
-        expect.stringContaining('"llamaSettings"'),
+        expect.stringContaining('"krasichkiSettings"'),
         "utf-8",
       );
       expect(mockRename).toHaveBeenCalledWith(
@@ -74,11 +74,11 @@ describe("SettingsWriter", () => {
       mockAccess.mockRejectedValue(new Error("ENOENT"));
       mockReadFile.mockResolvedValue("{}");
 
-      await writer.setLlamaSettings({ sortBy: "desc" });
+      await writer.setKrasichkiSettings({ sortBy: "desc" });
 
       expect(mockWriteFile).toHaveBeenCalledWith(
         `${MOCK_GLOBAL_PATH}.tmp`,
-        expect.stringContaining('"llamaSettings"'),
+        expect.stringContaining('"krasichkiSettings"'),
         "utf-8",
       );
       expect(mockRename).toHaveBeenCalledWith(
@@ -91,14 +91,14 @@ describe("SettingsWriter", () => {
     it("should merge partial settings into existing ones", async () => {
       mockAccess.mockResolvedValue(undefined);
       mockReadFile.mockResolvedValue(
-        JSON.stringify({ llamaSettings: { sortBy: "asc" } }),
+        JSON.stringify({ krasichkiSettings: { sortBy: "asc" } }),
       );
 
-      await writer.setLlamaSettings({ showServerUrls: true });
+      await writer.setKrasichkiSettings({ showServerUrls: true });
 
       const [, written] = mockWriteFile.mock.calls[0];
       const parsed = JSON.parse(written as string);
-      expect(parsed.llamaSettings).toEqual({
+      expect(parsed.krasichkiSettings).toEqual({
         sortBy: "asc",
         showServerUrls: true,
       });
@@ -106,41 +106,41 @@ describe("SettingsWriter", () => {
 
     it("should start from empty object when current settings are non-object", async () => {
       mockAccess.mockResolvedValue(undefined);
-      mockReadFile.mockResolvedValue('{"llamaSettings":"invalid"}');
+      mockReadFile.mockResolvedValue('{"krasichkiSettings":"invalid"}');
 
-      await writer.setLlamaSettings({ sortBy: "asc" });
+      await writer.setKrasichkiSettings({ sortBy: "asc" });
 
       const [, written] = mockWriteFile.mock.calls[0];
       expect(JSON.parse(written as string)).toEqual({
-        llamaSettings: { sortBy: "asc" },
+        krasichkiSettings: { sortBy: "asc" },
       });
     });
   });
 
-  describe("deleteLlamaSetting", () => {
-    it("should remove the specified key from llamaSettings", async () => {
+  describe("deleteKrasichkiSetting", () => {
+    it("should remove the specified key from krasichkiSettings", async () => {
       mockAccess.mockResolvedValue(undefined);
       mockReadFile.mockResolvedValue(
         JSON.stringify({
-          llamaSettings: { sortBy: "asc", showServerUrls: true },
+          krasichkiSettings: { sortBy: "asc", showServerUrls: true },
         }),
       );
 
-      await writer.deleteLlamaSetting("sortBy");
+      await writer.deleteKrasichkiSetting("sortBy");
 
       const [, written] = mockWriteFile.mock.calls[0];
       const parsed = JSON.parse(written as string);
-      expect(parsed.llamaSettings).toEqual({ showServerUrls: true });
+      expect(parsed.krasichkiSettings).toEqual({ showServerUrls: true });
       expect(manager.reload).toHaveBeenCalled();
     });
 
     it("should use global store when no project file exists", async () => {
       mockAccess.mockRejectedValue(new Error("ENOENT"));
       mockReadFile.mockResolvedValue(
-        JSON.stringify({ llamaSettings: { sortBy: "asc" } }),
+        JSON.stringify({ krasichkiSettings: { sortBy: "asc" } }),
       );
 
-      await writer.deleteLlamaSetting("sortBy");
+      await writer.deleteKrasichkiSetting("sortBy");
 
       expect(mockRename).toHaveBeenCalledWith(
         `${MOCK_GLOBAL_PATH}.tmp`,

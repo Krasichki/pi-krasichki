@@ -2,7 +2,7 @@ import { getSettingsListTheme } from "@earendil-works/pi-coding-agent";
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import type { SettingItem } from "@earendil-works/pi-tui";
 import { SettingsList, truncateToWidth } from "@earendil-works/pi-tui";
-import type { LlamaServer } from "../../interfaces/settings";
+import type { KrasichkiServer } from "../../interfaces/settings";
 import type { SettingsService } from "../../settings/settings";
 import { HINTS, pluralize } from "../strings";
 import type { OverridesViewOptions } from "./listOptions";
@@ -26,19 +26,19 @@ import { View } from "./view";
  * - Capabilities: finite — Enter cycles between `text` and `text | image`.
  * - Reasoning: finite — Enter cycles between `true` and `false`.
  *
- * Servers themselves are not managed here — use `/models servers`.
+ * Servers themselves are not managed here — use `/krasichki servers`.
  */
 export class OverridesView extends View {
   /**
    * Opens the editor in a modal `ui.custom` dialog seeded with the
-   * current `llamaSettings.servers` and resolves when the user closes
+   * current `krasichkiSettings.servers` and resolves when the user closes
    * it (Esc).
    */
   static async show(
     ui: ExtensionUIContext,
     settings: SettingsService,
   ): Promise<void> {
-    const servers = await settings.getLlamaServers();
+    const servers = await settings.getKrasichkiServers();
 
     await ui.custom<void>(
       (tui, theme, keybindings, done) =>
@@ -89,7 +89,7 @@ export class OverridesView extends View {
   }
 
   /** Row summary for a server in the list: its override entry count. */
-  private static entriesLabel(server: LlamaServer | undefined): string {
+  private static entriesLabel(server: KrasichkiServer | undefined): string {
     return pluralize(
       Object.keys(server?.overrides ?? {}).length,
       "entry",

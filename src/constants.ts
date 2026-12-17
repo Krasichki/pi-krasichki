@@ -1,17 +1,17 @@
 /**
  * This provider's base ID
  */
-export const PROVIDER_PREFIX = "llama-server";
+export const PROVIDER_PREFIX = "krasichki";
 
 /**
  * The settings key used in project/global settings.
  */
-export const SETTINGS_KEY = "llamaSettings";
+export const SETTINGS_KEY = "krasichkiSettings";
 
 /**
  * This provider's name
  */
-export const PROVIDER_NAME = "Llama.cpp";
+export const PROVIDER_NAME = "Krasichki";
 
 /**
  * The default API type used in Pi
@@ -26,13 +26,13 @@ export const API_KEY_PLACEHOLDER = "sk-placeholder";
 /**
  * The default URL if the resolver couldn't find it
  */
-export const LLAMA_SERVER_URL = "http://127.0.0.1:9931";
+export const DEFAULT_SERVER_URL = "http://127.0.0.1:9931";
 
 /**
- * Endpoint prefix of the OpenAI-compatible API exposed by llama-server.
+ * Endpoint prefix of the OpenAI-compatible API exposed by the server.
  * Native routes (/health, /props, /models/sse, ...) live directly under the
  * server root; only OpenAI-dialect consumers (the Pi provider registration
- * and the /models listing) address the API under this prefix.
+ * and the /krasichki listing) address the API under this prefix.
  */
 export const ENDPOINT_PREFIX = "/v1";
 

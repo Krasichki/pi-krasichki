@@ -1,7 +1,7 @@
-import type { LlamaServer } from "../../../interfaces/settings";
+import type { KrasichkiServer } from "../../../interfaces/settings";
 
 /**
- * Builder for `LlamaServer` objects, centralizing the "empty string means
+ * Builder for `KrasichkiServer` objects, centralizing the "empty string means
  * omit the key" rule for the optional `id` and `name` fields — the single
  * place where that invariant lives, shared by the add-server wizard's
  * final step and by field commits on existing servers.
@@ -10,13 +10,13 @@ import type { LlamaServer } from "../../../interfaces/settings";
  * then call {@link build}. Immutable with respect to the input: the
  * source server is never mutated.
  */
-export class LlamaServerBuilder {
-  private constructor(private data: LlamaServer) {}
+export class ServerBuilder {
+  private constructor(private data: KrasichkiServer) {}
 
   /** Starts a builder from an existing server (also used to start a
    * fresh `{ url }` server in the wizard flow). */
-  static from(server: LlamaServer): LlamaServerBuilder {
-    return new LlamaServerBuilder({ ...server });
+  static from(server: KrasichkiServer): ServerBuilder {
+    return new ServerBuilder({ ...server });
   }
 
   /** Sets the URL (always present, never omitted). */
@@ -68,13 +68,13 @@ export class LlamaServerBuilder {
   }
 
   /** Returns the built server. */
-  build(): LlamaServer {
+  build(): KrasichkiServer {
     return this.data;
   }
 
   /** Copies `data`, setting `key` to `value` when non-empty and
    * removing the key otherwise. */
-  private withOptional(key: "id" | "name", value: string): LlamaServer {
+  private withOptional(key: "id" | "name", value: string): KrasichkiServer {
     const next = { ...this.data };
     if (value.length > 0) next[key] = value;
     else delete next[key];

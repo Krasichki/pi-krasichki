@@ -1,4 +1,4 @@
-import { LLAMA_SERVER_URL } from "../constants";
+import { DEFAULT_SERVER_URL } from "../constants";
 
 /**
  * Shared user-facing wording for the UI editors. Centralizing these keeps
@@ -34,13 +34,13 @@ export const FIELDS = {
   serverUrl: {
     label: "Server URL",
     description: "Server URL (http://host or http://host:port)",
-    placeholder: LLAMA_SERVER_URL,
+    placeholder: DEFAULT_SERVER_URL,
   },
   providerId: {
     label: "Provider ID",
     note: "(empty uses auto-detected)",
     description: "Provider ID (empty uses auto-detected)",
-    placeholder: "llama-local",
+    placeholder: "krasichki-local",
   },
   displayName: {
     label: "Display name",
@@ -174,7 +174,7 @@ export const TITLES = {
 
 /** Keybinding hint lines shared by the editors' lists */
 export const HINTS = {
-  /** Row description for an editable server in the `/models servers` list */
+  /** Row description for an editable server in the `/krasichki servers` list */
   serverRow:
     "Enter: edit URL/id/name/models · (a) add server · (d) delete · Esc: done",
   /** Row description for a models-filter entry in the per-server entry list */
@@ -190,7 +190,7 @@ export const HINTS = {
   emptyOverrideEntries: "  (a) add override · Esc back",
   /** Hint line when the overrides list is empty (no servers) */
   emptyOverrides:
-    "  Use '/models servers' to add a server and customize overrides · Esc done",
+    "  Use '/krasichki servers' to add a server and customize overrides · Esc done",
   /** Row description for a server in the overrides editor */
   overrideServerRow: "Enter: edit this server's override entries",
 } as const;

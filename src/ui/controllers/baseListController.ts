@@ -1,6 +1,6 @@
 import type { BaseDialog } from "../dialog/base";
 import type { DialogFactory } from "../dialog/factory";
-import type { LlamaServer } from "../../interfaces/settings";
+import type { KrasichkiServer } from "../../interfaces/settings";
 import type { SettingsService } from "../../settings/settings";
 import type {
   KeybindingsManager,
@@ -41,7 +41,7 @@ export interface BaseListControllerOptions {
   /** TUI instance, used to request re-renders after async persists. */
   tui: TUI;
   /** Current snapshot of items to edit. Replaced after every successful persist. */
-  servers: LlamaServer[];
+  servers: KrasichkiServer[];
   /** Notifies about persistence errors. */
   onError: (message: string) => void;
 }
@@ -107,9 +107,9 @@ export abstract class BaseListController {
    * @param next — The new server list to persist.
    * @returns True if the persist succeeded.
    */
-  protected async persistSnapshot(next: LlamaServer[]): Promise<boolean> {
+  protected async persistSnapshot(next: KrasichkiServer[]): Promise<boolean> {
     try {
-      await this.settings.setLlamaSettings({ servers: next });
+      await this.settings.setKrasichkiSettings({ servers: next });
 
       // Keep the local snapshot in sync — we already know the new state
       // (it's `next`), so re-reading from disk would be wasted I/O.

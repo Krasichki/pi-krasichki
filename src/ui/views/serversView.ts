@@ -62,7 +62,7 @@ export class ServersView extends View implements ServersViewHandle {
     ui: ExtensionUIContext,
     settings: SettingsService,
   ): Promise<void> {
-    const servers = await settings.getLlamaServers();
+    const servers = await settings.getKrasichkiServers();
     const { serverTimeout } = await settings.resolveTimeouts();
 
     await ui.custom<void>(

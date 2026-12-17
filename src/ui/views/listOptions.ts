@@ -3,7 +3,7 @@ import type {
   Theme,
 } from "@earendil-works/pi-coding-agent";
 import type { KeybindingsManager, TUI } from "@earendil-works/pi-tui";
-import type { LlamaServer } from "../../interfaces/settings";
+import type { KrasichkiServer } from "../../interfaces/settings";
 import type { SettingsService } from "../../settings/settings";
 
 /**
@@ -20,7 +20,7 @@ export interface SettingsViewOptions {
 
 /**
  * Shared options for top-level views that operate on
- * `LlamaServer[]`. Subtypes add editor-specific fields.
+ * `KrasichkiServer[]`. Subtypes add editor-specific fields.
  */
 export interface BaseViewOptions {
   /** TUI instance, used to request re-renders after async persists */
@@ -32,10 +32,10 @@ export interface BaseViewOptions {
   /** Settings service for persistence operations */
   settings: SettingsService;
   /**
-   * Snapshot of the merged `llamaSettings.servers` to edit. Replaced
+   * Snapshot of the merged `krasichkiSettings.servers` to edit. Replaced
    * in place (`options.servers = next`) after every successful persist.
    */
-  servers: LlamaServer[];
+  servers: KrasichkiServer[];
   /** Closes the editor (called on Esc in the server list) */
   done: () => void;
   /** Notifies about persistence errors */
@@ -49,7 +49,7 @@ export interface ServersViewOptions extends BaseViewOptions {
   /** Timeout (ms) for health checks. Defaults to 1000ms if not provided. */
   serverTimeout?: number;
   /** Resolves the API key for a server (used for auth probing). */
-  authResolver?: (server: LlamaServer) => Promise<string>;
+  authResolver?: (server: KrasichkiServer) => Promise<string>;
   /** Resolves the polling interval for health-check ApiClients. */
   resolvePollingInterval?: () => Promise<number>;
   /** UI context for notifications (used to warn about auth-required servers). */

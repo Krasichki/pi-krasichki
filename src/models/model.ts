@@ -5,7 +5,7 @@ import type { ChatModelConfig } from "../interfaces/chatModelConfig";
 import type { Server } from "../servers/server";
 
 /**
- * Lightweight data carrier for a llama-server model.
+ * Lightweight data carrier for a model served by a node.
  *
  * All HTTP, status, and configuration logic is delegated to its
  * {@link Server} — this class is mode-agnostic and identical across
@@ -152,12 +152,12 @@ export class Model {
     return this.server.getMaxTokens(this.id, contextSize);
   }
 
-  /** Load the model in llama-server. */
+  /** Load the model on the server. */
   async load(): Promise<void> {
     await this.server.loadModel(this.id);
   }
 
-  /** Unload the model from llama-server. */
+  /** Unload the model from the server. */
   async unload(): Promise<void> {
     await this.server.unloadModel(this.id);
   }

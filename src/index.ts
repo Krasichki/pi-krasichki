@@ -39,8 +39,8 @@ export default async function (pi: ExtensionAPI) {
   // Register providers once at startup
   await serverManager.initialize(pi);
 
-  // Single global /models command
-  pi.registerCommand("models", {
+  // Single global /krasichki command
+  pi.registerCommand("krasichki", {
     description: `Browse ${PROVIDER_NAME} models`,
     getArgumentCompletions: commandManager.getArgumentCompletions,
     handler: async (args: string, ctx: ExtensionCommandContext) => {

@@ -5,13 +5,13 @@ describe("ServerIds", () => {
   describe("fromUrl", () => {
     it("returns the provider prefix with the URL", () => {
       expect(ServerIds.fromUrl("http://localhost:8080")).toBe(
-        "llama-server=http://localhost:8080",
+        "krasichki=http://localhost:8080",
       );
     });
 
     it("handles URLs with paths", () => {
       expect(ServerIds.fromUrl("http://example.com/api")).toBe(
-        "llama-server=http://example.com/api",
+        "krasichki=http://example.com/api",
       );
     });
   });
@@ -25,7 +25,7 @@ describe("ServerIds", () => {
 
     it("falls back to URL-derived ID when customId is undefined", () => {
       expect(ServerIds.resolve("http://localhost:8080")).toBe(
-        "llama-server=http://localhost:8080",
+        "krasichki=http://localhost:8080",
       );
     });
 
@@ -36,7 +36,7 @@ describe("ServerIds", () => {
 
   describe("resolveKey", () => {
     const url = "http://localhost:8080";
-    const urlId = "llama-server=http://localhost:8080";
+    const urlId = "krasichki=http://localhost:8080";
 
     it("returns the custom-ID credential when set", () => {
       const key = ServerIds.resolveKey(

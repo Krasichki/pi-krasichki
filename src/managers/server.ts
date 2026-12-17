@@ -32,7 +32,7 @@ export class ServerManager {
 
   /**
    * Live view of the server list. `update()` re-derives the list from
-   * settings on every scan (in place), so `/models servers` edits apply
+   * settings on every scan (in place), so `/krasichki servers` edits apply
    * without a restart.
    */
   get servers(): readonly Server[] {
@@ -42,7 +42,7 @@ export class ServerManager {
   /**
    * Verifies reachability of servers and registers the providers.
    * Passes the configured server timeout explicitly so a slow/unreachable
-   * server can't hang startup (re-scans from `/models` intentionally run
+   * server can't hang startup (re-scans from `/krasichki` intentionally run
    * without a timeout, per the timeout message in the README).
    *
    * @param pi The Pi extension API
@@ -305,7 +305,7 @@ export class ServerManager {
 
   /**
    * Returns all models from all servers, sorted by the configured sort mode.
-   * Servers maintain their order from `llamaSettings`; sorting only applies
+   * Servers maintain their order from `krasichkiSettings`; sorting only applies
    * to models within each server.
    *
    * @returns Flat array of all models across all servers

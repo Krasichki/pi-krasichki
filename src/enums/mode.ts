@@ -1,4 +1,4 @@
-/** The possible modes of llama-server servers */
+/** The possible modes of a model server */
 export enum Mode {
   ROUTER = "router",
   SINGLE = "single",

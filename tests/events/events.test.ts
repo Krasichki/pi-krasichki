@@ -66,7 +66,7 @@ const createPayload = (modelId: string) => ({
   messages: [{ role: "user", content: "hello" }],
 });
 
-const createNonLlamaPayload = () => ({
+const createNonKrasichkiPayload = () => ({
   model: "gpt-4",
   messages: [{ role: "user", content: "hello" }],
 });
@@ -199,12 +199,12 @@ describe("EventManager.onBeforeProviderRequest", () => {
 
       const ctx = createMockCtx();
       const result = await eventManager.onBeforeProviderRequest(
-        createBeforeProviderRequestEvent(createNonLlamaPayload()),
+        createBeforeProviderRequestEvent(createNonKrasichkiPayload()),
         ctx,
         mockPi,
       );
 
-      expect(result).toEqual(createNonLlamaPayload());
+      expect(result).toEqual(createNonKrasichkiPayload());
     });
   });
 
@@ -595,7 +595,7 @@ describe("EventManager.onSessionBeforeSwitch", () => {
     await eventManager.onSessionBeforeSwitch(ctx);
 
     expect(ctx.ui.confirm).toHaveBeenCalledWith(
-      expect.stringContaining("[pi-llama-cpp]"),
+      expect.stringContaining("[pi-krasichki]"),
       "Switch anyway?",
     );
     expect(ctx.ui.confirm).toHaveBeenCalledWith(
@@ -684,7 +684,7 @@ describe("EventManager.onSessionBeforeSwitch", () => {
   });
 
   it("should keep guarding while other batch models are still loading", async () => {
-    // Mirrors /models reload: both models pre-added, loads run concurrently.
+    // Mirrors /krasichki reload: both models pre-added, loads run concurrently.
     vi.mocked(settingsStub.resolveEnableSSE).mockResolvedValue(false);
     const done = createMockModel("model-done", {
       load: vi.fn().mockResolvedValue(undefined),
@@ -763,7 +763,7 @@ describe("EventManager with a live ServerManager", () => {
     vi.mocked(settingsStub.resolveReactToModelSelect).mockResolvedValue(true);
     const selectCtx = createMockCtx();
     await eventManager.onModelSelect(
-      createModelSelectEvent("llama-server=http://127.0.0.1:8081", "model-b"),
+      createModelSelectEvent("krasichki=http://127.0.0.1:8081", "model-b"),
       selectCtx,
       mockPi,
     );

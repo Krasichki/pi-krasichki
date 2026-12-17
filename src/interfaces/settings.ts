@@ -7,7 +7,7 @@ import type {
 import type { SortBy } from "./sortBy";
 
 /**
- * Per-model overrides applied on top of what llama-server reports.
+ * Per-model overrides applied on top of what the server reports.
  * Every field is optional — absent fields fall back to detection/defaults.
  */
 export interface ModelOverride {
@@ -59,9 +59,9 @@ export interface ModelOverride {
 }
 
 /**
- * A description of a server in the "llamaSettings" key
+ * A description of a server in the "krasichkiSettings" key
  */
-export interface LlamaServer {
+export interface KrasichkiServer {
   /**
    * The URL of the llama.cpp server. Must be the bare origin — the
    * OpenAI-compatible API is assumed under `/v1` (see {@link ENDPOINT_PREFIX}).
@@ -156,12 +156,12 @@ export interface LlamaServer {
  * }
 }
  */
-export interface LlamaSettings {
+export interface KrasichkiSettings {
   /**
    * List of servers to connect to.
    * @default []
    */
-  servers?: LlamaServer[];
+  servers?: KrasichkiServer[];
   /**
    * Whether to react to model selection events by loading the model.
    * @default true
@@ -188,7 +188,7 @@ export interface LlamaSettings {
    */
   serverTimeout?: number;
   /**
-   * How to sort models in the /models command.
+   * How to sort models in the /krasichki command.
    * @default "asc"
    */
   sortBy?: SortBy;
@@ -198,14 +198,14 @@ export interface LlamaSettings {
    */
   enableSSE?: boolean;
   /**
-   * Whether to show the `[Server: <url>]` suffix in the /models model list.
+   * Whether to show the `[Server: <url>]` suffix in the /krasichki model list.
    * When `false`, only model names are shown without server annotations.
    * @default true
    */
   showServerUrls?: boolean;
   /**
    * Whether to show the server type, e.g. `(router)`, after the URL in the
-   * `[Server: <url>]` suffix of the /models model list (requires
+   * `[Server: <url>]` suffix of the /krasichki model list (requires
    * `showServerUrls`).
    * @default false
    */

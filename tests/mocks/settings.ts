@@ -22,8 +22,8 @@ export const makeSettingsStub = (
   overrides: Partial<SettingsService> = {},
 ): SettingsService =>
   ({
-    getLlamaSettings: vi.fn(async () => ({})),
-    getLlamaServers: vi.fn(async () => []),
+    getKrasichkiSettings: vi.fn(async () => ({})),
+    getKrasichkiServers: vi.fn(async () => []),
     resolveTimeouts: vi.fn(async () => ({
       pollingInterval: PollingIntervalSettingsItem.defaultValue,
       pollingTimeout: PollingTimeoutSettingsItem.defaultValue,
@@ -54,7 +54,7 @@ export const makeSettingsStub = (
     resolveThinkingLevel: vi.fn(() => undefined),
     resolveThinkingBudgets: vi.fn(() => ({ ...THINKING_BUDGETS })),
     takeWarnings: vi.fn((): string[] => []),
-    setLlamaSettings: vi.fn(() => Promise.resolve()),
+    setKrasichkiSettings: vi.fn(() => Promise.resolve()),
     ...overrides,
   }) as unknown as SettingsService;
 

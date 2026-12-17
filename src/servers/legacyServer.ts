@@ -1,6 +1,6 @@
 import { FALLBACK_CTX } from "../constants";
 import { Mode } from "../enums/mode";
-import { LlamaCppServer } from "./llamaCppServer";
+import { PropsServer } from "./propsServer";
 
 /**
  * Server subclass for legacy llama.cpp servers (e.g. `ik_llama.cpp`).
@@ -9,7 +9,7 @@ import { LlamaCppServer } from "./llamaCppServer";
  * (max_model_len), falling back to the legacy single-server path
  * for capabilities. Unloading is not supported (no-op).
  */
-export class LegacyServer extends LlamaCppServer {
+export class LegacyServer extends PropsServer {
   override mode: Mode = Mode.LEGACY;
 
   /**
@@ -17,7 +17,7 @@ export class LegacyServer extends LlamaCppServer {
    * startup, so a legacy server has no unload lifecycle to speak of (the
    * router-only `/models/unload` route is not implemented). Trying anyway
    * would POST an unknown route and then poll until `pollingTimeout` before
-   * failing, which `/models unload` discards silently.
+   * failing, which `/krasichki unload` discards silently.
    */
   override async unloadModel(_modelId: string): Promise<void> {}
 

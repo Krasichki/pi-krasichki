@@ -1,6 +1,6 @@
 import { DialogFactory } from "../dialog/factory";
 import type { SettingsList, TUI } from "@earendil-works/pi-tui";
-import type { LlamaServer, ModelOverride } from "../../interfaces/settings";
+import type { KrasichkiServer, ModelOverride } from "../../interfaces/settings";
 import type { OverridesViewOptions } from "../views/listOptions";
 import { OverrideEntry } from "../editors/override/entry";
 import { OverrideFields } from "../editors/override/fields/index";
@@ -80,7 +80,7 @@ export class OverrideEntryController extends BaseListController {
   }
 
   commitFieldChange(
-    next: LlamaServer[],
+    next: KrasichkiServer[],
     deferIndex: number | null,
     refresh: () => void,
   ): void {
@@ -98,7 +98,7 @@ export class OverrideEntryController extends BaseListController {
    * Appends a new server to the list, persists, and rebuilds.
    * @param server — The new server to add.
    */
-  async saveNewServer(server: LlamaServer): Promise<void> {
+  async saveNewServer(server: KrasichkiServer): Promise<void> {
     const next = [...this.options.servers, server];
     const ok = await this.persistSnapshot(next);
     if (!ok) return;
@@ -154,7 +154,7 @@ export class OverrideEntryController extends BaseListController {
     return OverrideEntry.listFrom(this.options.servers[this.serverIndex]);
   }
 
-  private removeEntry(entryIndex: number): LlamaServer[] {
+  private removeEntry(entryIndex: number): KrasichkiServer[] {
     return this.withServer((s) => ({
       ...s,
       overrides: Object.fromEntries(
@@ -163,7 +163,7 @@ export class OverrideEntryController extends BaseListController {
     }));
   }
 
-  private withServer(fn: (server: LlamaServer) => LlamaServer): LlamaServer[] {
+  private withServer(fn: (server: KrasichkiServer) => KrasichkiServer): KrasichkiServer[] {
     return this.options.servers.map((server, i) =>
       i === this.serverIndex ? fn(server) : server,
     );
@@ -183,7 +183,7 @@ export class OverrideEntryController extends BaseListController {
     });
   }
 
-  private addEntry(pattern: string): LlamaServer[] {
+  private addEntry(pattern: string): KrasichkiServer[] {
     const server = this.options.servers[this.serverIndex];
     if (!server) return this.options.servers;
 
@@ -205,7 +205,7 @@ export class OverrideEntryController extends BaseListController {
     entryIndex: number,
     field: string,
     value: string,
-  ): { next: LlamaServer[]; updatedOverride: ModelOverride } | null {
+  ): { next: KrasichkiServer[]; updatedOverride: ModelOverride } | null {
     const entry = this.entries()[entryIndex];
     if (!entry) return null;
 
@@ -241,7 +241,7 @@ export class OverrideEntryController extends BaseListController {
   handleFieldReset(
     entryIndex: number,
     field: string,
-  ): { next: LlamaServer[]; updatedOverride: ModelOverride } | null {
+  ): { next: KrasichkiServer[]; updatedOverride: ModelOverride } | null {
     const entry = this.entries()[entryIndex];
     if (!entry) return null;
 
@@ -270,7 +270,7 @@ export class OverrideEntryController extends BaseListController {
     entryIndex: number,
     pattern: string,
     override: ModelOverride,
-  ): LlamaServer[] {
+  ): KrasichkiServer[] {
     return this.withServer((s) => ({
       ...s,
       overrides: Object.fromEntries(

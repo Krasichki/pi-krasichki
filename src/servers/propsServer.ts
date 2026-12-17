@@ -11,7 +11,7 @@ import { Server } from "./server";
  * base class assumes nothing llama.cpp-specific. `LlamaSwapServer` and
  * `GenericServer` extend `Server` directly and never touch `/props`.
  */
-export abstract class LlamaCppServer extends Server {
+export abstract class PropsServer extends Server {
   /**
    * Fetches properties of a specific model from the server
    *

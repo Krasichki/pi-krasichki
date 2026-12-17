@@ -1,4 +1,4 @@
-/** The possible actions for the /models command */
+/** The possible actions for the /krasichki command */
 export enum Action {
   LOAD_AND_SWITCH = "Load & switch",
   SWITCH = "Switch model",

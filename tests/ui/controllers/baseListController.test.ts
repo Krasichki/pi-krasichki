@@ -11,12 +11,12 @@ import type {
   SettingsList,
   TUI,
 } from "@earendil-works/pi-tui";
-import type { LlamaServer } from "../../../src/interfaces/settings";
+import type { KrasichkiServer } from "../../../src/interfaces/settings";
 import type { SettingsService } from "../../../src/settings/settings";
 
 // Concrete implementation for testing
 class TestController extends BaseListController {
-  private items: LlamaServer[] = [];
+  private items: KrasichkiServer[] = [];
 
   constructor(
     view: BaseListControllerHandle,
@@ -32,7 +32,7 @@ class TestController extends BaseListController {
     return this.items.length;
   }
 
-  async persistSnapshot(next: LlamaServer[]): Promise<boolean> {
+  async persistSnapshot(next: KrasichkiServer[]): Promise<boolean> {
     this.items = next;
     return super.persistSnapshot(next);
   }
@@ -61,9 +61,9 @@ describe("BaseListController", () => {
   const mockDialogs = {} as DialogFactory;
 
   const mockSettings = {
-    setLlamaSettings: vi.fn().mockResolvedValue(undefined),
-    getLlamaSettings: vi.fn().mockResolvedValue({}),
-    deleteLlamaSetting: vi.fn().mockResolvedValue(undefined),
+    setKrasichkiSettings: vi.fn().mockResolvedValue(undefined),
+    getKrasichkiSettings: vi.fn().mockResolvedValue({}),
+    deleteKrasichkiSetting: vi.fn().mockResolvedValue(undefined),
   } as unknown as SettingsService;
 
   const mockHandle: BaseListControllerHandle = {
@@ -82,7 +82,7 @@ describe("BaseListController", () => {
   const mockOptions: BaseListControllerOptions = {
     keybindings: mockKeybindings,
     tui: mockTui,
-    servers: [{ url: "http://localhost:8080" }] as LlamaServer[],
+    servers: [{ url: "http://localhost:8080" }] as KrasichkiServer[],
     onError: vi.fn(),
   };
 
@@ -156,9 +156,9 @@ describe("BaseListController", () => {
 
   describe("persistSnapshot", () => {
     it("persists via SettingsService and returns true on success", async () => {
-      const next: LlamaServer[] = [{ url: "http://new-url" }];
+      const next: KrasichkiServer[] = [{ url: "http://new-url" }];
       const result = await controller.persistSnapshot(next);
-      expect(mockSettings.setLlamaSettings).toHaveBeenCalledWith({
+      expect(mockSettings.setKrasichkiSettings).toHaveBeenCalledWith({
         servers: next,
       });
       expect(result).toBe(true);
@@ -166,7 +166,7 @@ describe("BaseListController", () => {
 
     it("calls onError and returns false on failure", async () => {
       (
-        mockSettings.setLlamaSettings as ReturnType<typeof vi.fn>
+        mockSettings.setKrasichkiSettings as ReturnType<typeof vi.fn>
       ).mockRejectedValue(new Error("save failed"));
       const result = await controller.persistSnapshot([]);
       expect(mockOptions.onError).toHaveBeenCalledWith("Error: save failed");

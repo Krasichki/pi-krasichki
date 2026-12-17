@@ -9,7 +9,7 @@ import { View } from "../../views/view";
 
 /**
  * The models-filter entries of a single server, as a list view with
- * add/delete — the per-server editor for `llamaSettings.servers[].models`.
+ * add/delete — the per-server editor for `krasichkiSettings.servers[].models`.
  *
  * Composes a {@link ModelsFilterController} that manages dialogs,
  * selectedIndex, and persistence. Structurally a stripped

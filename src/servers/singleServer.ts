@@ -1,6 +1,6 @@
 import { FALLBACK_CTX } from "../constants";
 import { Mode } from "../enums/mode";
-import { LlamaCppServer } from "./llamaCppServer";
+import { PropsServer } from "./propsServer";
 
 /**
  * Server subclass for standard llama.cpp servers (single-model mode).
@@ -9,7 +9,7 @@ import { LlamaCppServer } from "./llamaCppServer";
  * resolves context size from `/v1/models` meta, and uses the standard
  * `/props` endpoint for status. Unloading is not supported (no-op).
  */
-export class SingleServer extends LlamaCppServer {
+export class SingleServer extends PropsServer {
   override mode: Mode = Mode.SINGLE;
 
   /**
@@ -17,7 +17,7 @@ export class SingleServer extends LlamaCppServer {
    * itself at startup, so `/models/unload` does not exist here (it's a
    * router-only lifecycle endpoint) and the model cannot be released without
    * stopping the server. Trying anyway would POST an unknown route and then
-   * poll until `pollingTimeout` before failing, which `/models unload`
+   * poll until `pollingTimeout` before failing, which `/krasichki unload`
    * discards silently.
    */
   override async unloadModel(_modelId: string): Promise<void> {}

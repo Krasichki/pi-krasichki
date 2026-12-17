@@ -2,7 +2,7 @@ import { ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { SettingsManager } from "@earendil-works/pi-coding-agent";
 import {
   API_KEY_PLACEHOLDER,
-  LLAMA_SERVER_URL,
+  DEFAULT_SERVER_URL,
   SETTINGS_KEY,
   THINKING_BUDGETS,
 } from "../constants";
@@ -16,8 +16,8 @@ import { ShowServerModesSettingsItem } from "./items/showServerModes";
 import { ShowServerUrlsSettingsItem } from "./items/showServerUrls";
 import { SortBySettingsItem } from "./items/sortBy";
 import {
-  LlamaServer,
-  LlamaSettings,
+  KrasichkiServer,
+  KrasichkiSettings,
   ModelOverride,
 } from "../interfaces/settings";
 import type {
@@ -34,7 +34,7 @@ import { ServerUrl } from "../utils/urls";
  * Owns all reading logic: merged settings, URL resolution, server configs,
  * API keys, timeouts, sort order, SSE/autoload/react flags, thinking level.
  * Implements {@link ServerSettingsResolver} so it can be injected into
- * `Server`, `LlamaServerChannel`, and `Model`.
+ * `Server`, `ServerChannel`, and `Model`.
  */
 export class SettingsReader implements ServerSettingsResolver {
   private warnings: string[] = [];
@@ -65,17 +65,17 @@ export class SettingsReader implements ServerSettingsResolver {
   }
 
   /**
-   * Convenience method for the `llamaSettings` key.
+   * Convenience method for the `krasichkiSettings` key.
    */
-  async getLlamaSettings(): Promise<LlamaSettings> {
+  async getKrasichkiSettings(): Promise<KrasichkiSettings> {
     return (await this.getMergedSettings())[SETTINGS_KEY] ?? {};
   }
 
   /**
    * Convenience method for the merged `servers` list.
    */
-  async getLlamaServers(): Promise<LlamaServer[]> {
-    return (await this.getLlamaSettings()).servers ?? [];
+  async getKrasichkiServers(): Promise<KrasichkiServer[]> {
+    return (await this.getKrasichkiSettings()).servers ?? [];
   }
 
   /**
@@ -93,20 +93,20 @@ export class SettingsReader implements ServerSettingsResolver {
     const envUrls = this.resolveEnvUrls();
     if (envUrls.length > 0) return envUrls;
 
-    const { servers = [] } = (merged[SETTINGS_KEY] ?? {}) as LlamaSettings;
+    const { servers = [] } = (merged[SETTINGS_KEY] ?? {}) as KrasichkiSettings;
     const serverUrls = servers.map((s) => this.parseUrls(s.url)).flat();
     if (serverUrls.length > 0) return serverUrls;
 
-    const legacyUrls = merged.llamaServerUrl
-      ? this.parseUrls(merged.llamaServerUrl)
+    const legacyUrls = merged.krasichkiServerUrl
+      ? this.parseUrls(merged.krasichkiServerUrl)
       : [];
     if (legacyUrls.length > 0) return legacyUrls;
 
-    return [LLAMA_SERVER_URL];
+    return [DEFAULT_SERVER_URL];
   }
 
   private resolveEnvUrls(): string[] {
-    const raw = process.env.LLAMA_SERVER_URL;
+    const raw = process.env.KRASICHKI_SERVER_URL;
     if (!raw) return [];
     return this.parseUrls(raw);
   }
@@ -133,7 +133,7 @@ export class SettingsReader implements ServerSettingsResolver {
   async resolveServerOverrides(
     serverUrl: string,
   ): Promise<Record<string, ModelOverride>> {
-    const serverConfig = (await this.getLlamaSettings()).servers?.find(
+    const serverConfig = (await this.getKrasichkiSettings()).servers?.find(
       // URLs are normalized by `resolveUrls()`; settings entries are raw,
       // so normalize both sides to match (e.g. trailing slashes)
       (s: { url: string }) => ServerUrl.normalize(s.url) === serverUrl,
@@ -148,9 +148,9 @@ export class SettingsReader implements ServerSettingsResolver {
    */
   async resolveServerConfigs(): Promise<ServerOptions[]> {
     const merged = await this.getMergedSettings();
-    const llamaSettings = (merged[SETTINGS_KEY] ?? {}) as LlamaSettings;
+    const krasichkiSettings = (merged[SETTINGS_KEY] ?? {}) as KrasichkiSettings;
     const urls = this.resolveUrlsFrom(merged);
-    const serverConfigs = llamaSettings.servers ?? [];
+    const serverConfigs = krasichkiSettings.servers ?? [];
 
     const configs: ServerOptions[] = [];
     for (const url of urls) {
@@ -181,7 +181,7 @@ export class SettingsReader implements ServerSettingsResolver {
    * ignored, since the settings file is edited by hand.
    *
    * @param providerId - The provider ID the credential is stored under.
-   * @param headers - The headers as written in `llamaSettings.servers`.
+   * @param headers - The headers as written in `krasichkiSettings.servers`.
    * @returns The resolved headers, or `undefined` when none remain.
    */
   resolveHeaders(
@@ -204,14 +204,14 @@ export class SettingsReader implements ServerSettingsResolver {
   /**
    * Resolves API key: env var > Pi's stored credentials.
    *
-   * When `LLAMA_SERVER_API_KEY` is set it takes precedence over any
+   * When `KRASICHKI_SERVER_API_KEY` is set it takes precedence over any
    * credential store entry so the user can bypass registration entirely.
    *
    * @param providerId - The provider ID the credential is stored under.
    * @returns The resolved API key, or the placeholder on failure.
    */
   resolveApiKey(providerId: string): string {
-    const envKey = process.env.LLAMA_SERVER_API_KEY;
+    const envKey = process.env.KRASICHKI_SERVER_API_KEY;
     if (envKey) return envKey;
 
     return this.credentialResolver.resolveForProvider(providerId);
@@ -237,14 +237,14 @@ export class SettingsReader implements ServerSettingsResolver {
 
   async resolveReactToModelSelect(): Promise<boolean> {
     return (
-      (await this.getLlamaSettings()).reactToModelSelect ??
+      (await this.getKrasichkiSettings()).reactToModelSelect ??
       ReactToModelSelectSettingsItem.defaultValue
     );
   }
 
   async resolveAutoloadOnMessage(): Promise<boolean> {
     return (
-      (await this.getLlamaSettings()).autoloadOnMessage ??
+      (await this.getKrasichkiSettings()).autoloadOnMessage ??
       AutoloadOnMessageSettingsItem.defaultValue
     );
   }
@@ -254,15 +254,15 @@ export class SettingsReader implements ServerSettingsResolver {
     pollingTimeout: number;
     serverTimeout: number;
   }> {
-    const llamaSettings = await this.getLlamaSettings();
+    const krasichkiSettings = await this.getKrasichkiSettings();
     return {
       pollingInterval:
-        llamaSettings.pollingInterval ??
+        krasichkiSettings.pollingInterval ??
         PollingIntervalSettingsItem.defaultValue,
       pollingTimeout:
-        llamaSettings.pollingTimeout ?? PollingTimeoutSettingsItem.defaultValue,
+        krasichkiSettings.pollingTimeout ?? PollingTimeoutSettingsItem.defaultValue,
       serverTimeout:
-        llamaSettings.serverTimeout ?? ServerTimeoutSettingsItem.defaultValue,
+        krasichkiSettings.serverTimeout ?? ServerTimeoutSettingsItem.defaultValue,
     };
   }
 
@@ -280,25 +280,25 @@ export class SettingsReader implements ServerSettingsResolver {
 
   async resolveSortBy(): Promise<SortBy> {
     return (
-      (await this.getLlamaSettings()).sortBy ?? SortBySettingsItem.defaultValue
+      (await this.getKrasichkiSettings()).sortBy ?? SortBySettingsItem.defaultValue
     );
   }
 
   async resolveShowServerUrls(): Promise<boolean> {
     return (
-      (await this.getLlamaSettings()).showServerUrls ??
+      (await this.getKrasichkiSettings()).showServerUrls ??
       ShowServerUrlsSettingsItem.defaultValue
     );
   }
 
   async resolveShowServerModes(): Promise<boolean> {
     return (
-      (await this.getLlamaSettings()).showServerModes ??
+      (await this.getKrasichkiSettings()).showServerModes ??
       ShowServerModesSettingsItem.defaultValue
     );
   }
 
   async resolveEnableSSE(): Promise<boolean> {
-    return (await this.getLlamaSettings()).enableSSE ?? true;
+    return (await this.getKrasichkiSettings()).enableSSE ?? true;
   }
 }

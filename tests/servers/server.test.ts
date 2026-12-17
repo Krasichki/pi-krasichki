@@ -34,7 +34,7 @@ describe("Server providerId", () => {
     const server = createMockServer({
       options: { baseUrl: "http://127.0.0.1:9931" },
     });
-    expect(server.providerId).toBe("llama-server=http://127.0.0.1:9931");
+    expect(server.providerId).toBe("krasichki=http://127.0.0.1:9931");
   });
 
   it("should generate different IDs for different baseUrls", () => {
@@ -53,14 +53,14 @@ describe("Server providerName", () => {
     const server = createMockServer({
       options: { baseUrl: "http://127.0.0.1:9931" },
     });
-    expect(server.providerName).toBe("Llama.cpp (http://127.0.0.1:9931)");
+    expect(server.providerName).toBe("Krasichki (http://127.0.0.1:9931)");
   });
 
   it("should include customName when set", () => {
     const server = createMockServer({
       options: { baseUrl: "http://127.0.0.1:9931", customName: "my-server" },
     });
-    expect(server.providerName).toBe("Llama.cpp (my-server)");
+    expect(server.providerName).toBe("Krasichki (my-server)");
   });
 });
 
@@ -122,7 +122,7 @@ describe("Server apiBaseUrl", () => {
       options: { baseUrl: "http://127.0.0.1:9931" },
     });
     expect(server.baseUrl).toBe("http://127.0.0.1:9931");
-    expect(server.providerId).toBe("llama-server=http://127.0.0.1:9931");
+    expect(server.providerId).toBe("krasichki=http://127.0.0.1:9931");
   });
 });
 
@@ -147,8 +147,8 @@ describe("Server fetchModels", () => {
 });
 
 // ── Base class: getModelStatus/getCapabilities/getThinkingLevelMap/fetchModelProps
-// moved to LlamaCppServer — their describes live in tests/servers/llamaCppServer.test.ts ──
-// former base-class describes moved to tests/servers/llamaCppServer.test.ts ──
+// moved to PropsServer — their describes live in tests/servers/propsServer.test.ts ──
+// former base-class describes moved to tests/servers/propsServer.test.ts ──
 
 // ── Base class: findOverrideForModel ──
 
@@ -491,7 +491,7 @@ describe("Server.applyModelFilter", () => {
     const { kept, warnings } = Server.applyModelFilter(reported, ["typo"]);
     expect(kept).toEqual([]);
     expect(warnings).toEqual([
-      "[pi-llama-cpp]\nIgnoring models entry 'typo' (matches no reported model)",
+      "[pi-krasichki]\nIgnoring models entry 'typo' (matches no reported model)",
     ]);
   });
 
@@ -499,7 +499,7 @@ describe("Server.applyModelFilter", () => {
     expect(Server.applyModelFilter(reported, ["-nope"])).toEqual({
       kept: reported,
       warnings: [
-        "[pi-llama-cpp]\nIgnoring models entry '-nope' (matches no reported model)",
+        "[pi-krasichki]\nIgnoring models entry '-nope' (matches no reported model)",
       ],
     });
   });
@@ -509,7 +509,7 @@ describe("Server.applyModelFilter", () => {
       expect(Server.applyModelFilter(reported, entries as never)).toEqual({
         kept: reported,
         warnings: [
-          `[pi-llama-cpp]\nIgnoring invalid models filter (takes plain names or -name entries): ${JSON.stringify(entries)}`,
+          `[pi-krasichki]\nIgnoring invalid models filter (takes plain names or -name entries): ${JSON.stringify(entries)}`,
         ],
       });
     }

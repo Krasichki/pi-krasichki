@@ -10,7 +10,7 @@ import { ShowServerUrlsSettingsItem } from "./items/showServerUrls";
 import { SortBySettingsItem } from "./items/sortBy";
 
 /**
- * Registry of all scalar settings items for `/models settings`.
+ * Registry of all scalar settings items for `/krasichki settings`.
  * Instantiated at module load time; consumed by the settings menu.
  */
 export const SETTINGS_ITEMS: Record<string, SettingsItem<unknown>> = {

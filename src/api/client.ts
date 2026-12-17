@@ -36,7 +36,7 @@ export enum RequestPolicy {
  * Options for constructing an {@link ApiClient}.
  */
 export interface ApiClientOptions {
-  /** Base URL of the llama-server */
+  /** Base URL of the server */
   baseUrl: string;
   /** Fraction of polling interval used as cache TTL (default: 0.8). */
   ttlRatio?: number;
@@ -62,7 +62,7 @@ interface ExecuteOptions {
 }
 
 /**
- * HTTP client for llama-server with caching and request deduplication.
+ * HTTP client for a model server with caching and request deduplication.
  *
  * GETs and POSTs are cached (TTL: ratio × polling interval) and
  * concurrent duplicates share one in-flight promise. Raw requests bypass
@@ -82,7 +82,7 @@ export class ApiClient {
    */
   constructor(private readonly options: ApiClientOptions) {}
 
-  /** Base URL of the llama-server */
+  /** Base URL of the server */
   private get baseUrl(): string {
     return this.options.baseUrl;
   }

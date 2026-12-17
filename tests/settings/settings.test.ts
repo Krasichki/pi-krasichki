@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SettingsManager } from "@earendil-works/pi-coding-agent";
 import {
   API_KEY_PLACEHOLDER,
-  LLAMA_SERVER_URL,
+  DEFAULT_SERVER_URL,
   PROVIDER_PREFIX,
   THINKING_BUDGETS,
 } from "../../src/constants";
@@ -73,29 +73,29 @@ describe("API key resolution", () => {
     manager = SettingsService.create();
   });
 
-  it("should return env var when LLAMA_SERVER_API_KEY is set", () => {
-    process.env.LLAMA_SERVER_API_KEY = "env-api-key";
+  it("should return env var when KRASICHKI_SERVER_API_KEY is set", () => {
+    process.env.KRASICHKI_SERVER_API_KEY = "env-api-key";
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toEqual("env-api-key");
-    delete process.env.LLAMA_SERVER_API_KEY;
+    delete process.env.KRASICHKI_SERVER_API_KEY;
   });
 
   it("should prefer env var over stored credential", () => {
-    process.env.LLAMA_SERVER_API_KEY = "env-api-key";
+    process.env.KRASICHKI_SERVER_API_KEY = "env-api-key";
     mockReadStoredCredential.mockReturnValue({ key: "stored-key" });
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toEqual("env-api-key");
-    delete process.env.LLAMA_SERVER_API_KEY;
+    delete process.env.KRASICHKI_SERVER_API_KEY;
   });
 
   it("should return placeholder when credential is not found", () => {
     mockReadStoredCredential.mockReturnValue(undefined);
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toEqual(API_KEY_PLACEHOLDER);
   });
@@ -103,7 +103,7 @@ describe("API key resolution", () => {
   it("should return placeholder when apiKey is missing from credential", () => {
     mockReadStoredCredential.mockReturnValue({});
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toEqual(API_KEY_PLACEHOLDER);
   });
@@ -111,7 +111,7 @@ describe("API key resolution", () => {
   it("should return the key when present in credential", () => {
     mockReadStoredCredential.mockReturnValue({ key: "test-api-key" });
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toEqual("test-api-key");
   });
@@ -119,10 +119,10 @@ describe("API key resolution", () => {
   it("should call readStoredCredential with the provider ID", () => {
     mockReadStoredCredential.mockReturnValue({ key: "test-key" });
 
-    manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(mockReadStoredCredential).toHaveBeenCalledWith(
-      `llama-server=${defaultBaseUrl()}`,
+      `krasichki=${defaultBaseUrl()}`,
     );
   });
 
@@ -130,7 +130,7 @@ describe("API key resolution", () => {
     mockReadStoredCredential.mockReturnValue({ key: "$MY_API_KEY" });
     process.env.MY_API_KEY = "env-resolved-key";
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toBe("env-resolved-key");
     delete process.env.MY_API_KEY;
@@ -140,7 +140,7 @@ describe("API key resolution", () => {
     mockReadStoredCredential.mockReturnValue({ key: "${MY_API_KEY}" });
     process.env.MY_API_KEY = "braced-resolved-key";
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toBe("braced-resolved-key");
     delete process.env.MY_API_KEY;
@@ -153,7 +153,7 @@ describe("API key resolution", () => {
     });
     process.env.MY_KEY = "process-env-value";
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toBe("credential-env-value");
     delete process.env.MY_KEY;
@@ -163,7 +163,7 @@ describe("API key resolution", () => {
     mockReadStoredCredential.mockReturnValue({ key: "$UNSET_VAR" });
     delete process.env.UNSET_VAR;
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toBe(API_KEY_PLACEHOLDER);
   });
@@ -174,7 +174,7 @@ describe("API key resolution", () => {
   it("should escape $$ as literal $", () => {
     mockReadStoredCredential.mockReturnValue({ key: "$$LITERAL" });
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toBe("$LITERAL");
   });
@@ -182,7 +182,7 @@ describe("API key resolution", () => {
   it("should escape $! as literal !", () => {
     mockReadStoredCredential.mockReturnValue({ key: "$!LITERAL" });
 
-    const result = manager.resolveApiKey(`llama-server=${defaultBaseUrl()}`);
+    const result = manager.resolveApiKey(`krasichki=${defaultBaseUrl()}`);
 
     expect(result).toBe("!LITERAL");
   });
@@ -258,7 +258,7 @@ describe("Server with custom name", () => {
       createMockApiClient(defaultBaseUrl()),
     );
 
-    expect(server.providerName).toEqual(`Llama.cpp (Remote Server)`);
+    expect(server.providerName).toEqual(`Krasichki (Remote Server)`);
   });
 
   it("should fall back to URL-based name when no custom name", () => {
@@ -268,7 +268,7 @@ describe("Server with custom name", () => {
       createMockApiClient(defaultBaseUrl()),
     );
 
-    expect(server.providerName).toEqual(`Llama.cpp (${defaultBaseUrl()})`);
+    expect(server.providerName).toEqual(`Krasichki (${defaultBaseUrl()})`);
   });
 
   it("should use custom name even with custom id", () => {
@@ -283,7 +283,7 @@ describe("Server with custom name", () => {
     );
 
     expect(server.providerId).toEqual("my-custom-id");
-    expect(server.providerName).toEqual(`Llama.cpp (Remote Server)`);
+    expect(server.providerName).toEqual(`Krasichki (Remote Server)`);
   });
 });
 
@@ -310,7 +310,7 @@ describe("reactToModelSelect and autoloadOnMessage fallbacks", () => {
 
   it("should return user values when set", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         reactToModelSelect: false,
         autoloadOnMessage: true,
       },
@@ -356,7 +356,7 @@ describe("resolveShowServerUrls", () => {
 
   it("should return false when explicitly set to false", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         showServerUrls: false,
       },
     });
@@ -368,7 +368,7 @@ describe("resolveShowServerUrls", () => {
 
   it("should return true when explicitly set to true", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         showServerUrls: true,
       },
     });
@@ -380,7 +380,7 @@ describe("resolveShowServerUrls", () => {
 
   it("should return false when showServerModes is explicitly set to false", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         showServerModes: false,
       },
     });
@@ -392,7 +392,7 @@ describe("resolveShowServerUrls", () => {
 
   it("should return true when showServerModes is explicitly set to true", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         showServerModes: true,
       },
     });
@@ -404,7 +404,7 @@ describe("resolveShowServerUrls", () => {
 
   it("should use global settings when no project config exists", async () => {
     mockGetGlobalSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         showServerUrls: false,
       },
     });
@@ -417,7 +417,7 @@ describe("resolveShowServerUrls", () => {
 
 describe("resolveServerConfigs", () => {
   const mockGetAgentDir = vi.mocked(getAgentDir);
-  let savedLlamaServerUrl: string | undefined;
+  let savedKrasichkiServerUrl: string | undefined;
   const mockGetProjectSettings = vi.mocked(
     mockSettingsManager.getProjectSettings,
   );
@@ -428,13 +428,13 @@ describe("resolveServerConfigs", () => {
   afterEach(() => {
     // Restore the shell's value; tests that set it must rely on the
     // beforeEach cleanup below.
-    if (savedLlamaServerUrl !== undefined)
-      process.env.LLAMA_SERVER_URL = savedLlamaServerUrl;
+    if (savedKrasichkiServerUrl !== undefined)
+      process.env.KRASICHKI_SERVER_URL = savedKrasichkiServerUrl;
   });
 
   beforeEach(() => {
-    savedLlamaServerUrl = process.env.LLAMA_SERVER_URL;
-    delete process.env.LLAMA_SERVER_URL;
+    savedKrasichkiServerUrl = process.env.KRASICHKI_SERVER_URL;
+    delete process.env.KRASICHKI_SERVER_URL;
     vi.clearAllMocks();
     mockGetAgentDir.mockReturnValue("/fake/agent/dir");
     mockGetProjectSettings.mockReturnValue({});
@@ -442,9 +442,9 @@ describe("resolveServerConfigs", () => {
     manager = SettingsService.create();
   });
 
-  it("should use llamaSettings.servers when configured", async () => {
+  it("should use krasichkiSettings.servers when configured", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           { url: "http://custom:9090", id: "my-server", name: "Custom" },
         ],
@@ -460,7 +460,7 @@ describe("resolveServerConfigs", () => {
 
   it("should read settings once per scan regardless of server count", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           { url: "http://one:9090", id: "one" },
           { url: "http://two:9090", id: "two" },
@@ -477,7 +477,7 @@ describe("resolveServerConfigs", () => {
   });
 
   it("should fall back to resolveUrls when servers is empty", async () => {
-    process.env.LLAMA_SERVER_URL = "http://env-server:9090";
+    process.env.KRASICHKI_SERVER_URL = "http://env-server:9090";
 
     const result = await manager.resolveServerConfigs();
 
@@ -489,12 +489,12 @@ describe("resolveServerConfigs", () => {
     const result = await manager.resolveServerConfigs();
 
     expect(result).toHaveLength(1);
-    expect(result[0].baseUrl).toBe(LLAMA_SERVER_URL);
+    expect(result[0].baseUrl).toBe(DEFAULT_SERVER_URL);
   });
 
-  it("should apply id/name from llamaSettings.servers as overrides", async () => {
+  it("should apply id/name from krasichkiSettings.servers as overrides", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: defaultBaseUrl(), id: "custom-id", name: "Custom" }],
       },
     });
@@ -509,11 +509,11 @@ describe("resolveServerConfigs", () => {
 
   it("should handle multiple URLs with partial id/name overrides", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "http://first:9090", id: "first-server" }],
       },
     });
-    process.env.LLAMA_SERVER_URL = "http://first:9090;http://second:9091";
+    process.env.KRASICHKI_SERVER_URL = "http://first:9090;http://second:9091";
 
     const result = await manager.resolveServerConfigs();
 
@@ -525,9 +525,9 @@ describe("resolveServerConfigs", () => {
   });
 
   it("should prioritize env variable over global servers", async () => {
-    process.env.LLAMA_SERVER_URL = "http://env:9090";
+    process.env.KRASICHKI_SERVER_URL = "http://env:9090";
     mockGetGlobalSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "http://global:9090" }],
       },
     });
@@ -541,7 +541,7 @@ describe("resolveServerConfigs", () => {
 
   it("should match settings entries with a trailing-slash URL", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: "http://custom:9090/",
@@ -580,7 +580,7 @@ describe("resolveTimeouts", () => {
 
   it("should use user-defined pollingTimeout", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         pollingTimeout: 120000,
       },
     });
@@ -593,7 +593,7 @@ describe("resolveTimeouts", () => {
 
   it("should use user-defined serverTimeout", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         serverTimeout: 3000,
       },
     });
@@ -606,7 +606,7 @@ describe("resolveTimeouts", () => {
 
   it("should use both user-defined timeouts", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         pollingTimeout: 90000,
         serverTimeout: 2000,
       },
@@ -664,7 +664,7 @@ describe("Thinking config resolution", () => {
   });
 });
 
-describe("setLlamaSettings", () => {
+describe("setKrasichkiSettings", () => {
   const mockGetAgentDir = vi.mocked(getAgentDir);
   const mockGetProjectSettings = vi.mocked(
     mockSettingsManager.getProjectSettings,
@@ -701,7 +701,7 @@ describe("setLlamaSettings", () => {
     mockAccess.mockResolvedValue(undefined);
     mockReadFile.mockResolvedValue("{}");
 
-    await manager.setLlamaSettings({ sortBy: "desc" });
+    await manager.setKrasichkiSettings({ sortBy: "desc" });
 
     expect(mockWriteFile).toHaveBeenCalledWith(
       `${PROJECT_SETTINGS_PATH}.tmp`,
@@ -718,7 +718,7 @@ describe("setLlamaSettings", () => {
     mockAccess.mockRejectedValue(new Error("ENOENT"));
     mockReadFile.mockResolvedValue("{}");
 
-    await manager.setLlamaSettings({ sortBy: "desc" });
+    await manager.setKrasichkiSettings({ sortBy: "desc" });
 
     expect(mockWriteFile).toHaveBeenCalledWith(
       `${GLOBAL_SETTINGS_PATH}.tmp`,
@@ -731,17 +731,17 @@ describe("setLlamaSettings", () => {
     );
   });
 
-  it("should write the merged llamaSettings key atomically and reload", async () => {
+  it("should write the merged krasichkiSettings key atomically and reload", async () => {
     mockAccess.mockRejectedValue(new Error("ENOENT")); // no project settings
     mockReadFile.mockResolvedValue(
       JSON.stringify(
-        { unrelated: true, llamaSettings: { reactToModelSelect: true } },
+        { unrelated: true, krasichkiSettings: { reactToModelSelect: true } },
         null,
         2,
       ),
     );
 
-    await manager.setLlamaSettings({ sortBy: "desc" });
+    await manager.setKrasichkiSettings({ sortBy: "desc" });
 
     expect(mockWriteFile).toHaveBeenCalledTimes(1);
     const [tmpPath, written, encoding] = mockWriteFile.mock.calls[0];
@@ -750,7 +750,7 @@ describe("setLlamaSettings", () => {
     const parsed = JSON.parse(written as string);
     expect(parsed).toEqual({
       unrelated: true,
-      llamaSettings: { reactToModelSelect: true, sortBy: "desc" },
+      krasichkiSettings: { reactToModelSelect: true, sortBy: "desc" },
     });
     expect(mockRename).toHaveBeenCalledWith(
       `${GLOBAL_SETTINGS_PATH}.tmp`,
@@ -764,11 +764,11 @@ describe("setLlamaSettings", () => {
   it("should reflect the new value in resolvers immediately after the write", async () => {
     mockSettingsManager.reload.mockImplementation(async () => {
       mockGetGlobalSettings.mockReturnValue({
-        llamaSettings: { sortBy: "desc" },
+        krasichkiSettings: { sortBy: "desc" },
       });
     });
 
-    await manager.setLlamaSettings({ sortBy: "desc" });
+    await manager.setKrasichkiSettings({ sortBy: "desc" });
 
     expect(await manager.resolveSortBy()).toBe("desc");
   });
@@ -777,7 +777,7 @@ describe("setLlamaSettings", () => {
     mockAccess.mockRejectedValue(new Error("ENOENT"));
     mockWriteFile.mockRejectedValue(new Error("ENOSPC: simulated"));
 
-    await expect(manager.setLlamaSettings({ sortBy: "desc" })).rejects.toThrow(
+    await expect(manager.setKrasichkiSettings({ sortBy: "desc" })).rejects.toThrow(
       "ENOSPC",
     );
     expect(mockReload).not.toHaveBeenCalled();
@@ -787,7 +787,7 @@ describe("setLlamaSettings", () => {
     mockAccess.mockRejectedValue(new Error("ENOENT"));
     mockReadFile.mockResolvedValue("{ broken");
 
-    await expect(manager.setLlamaSettings({ sortBy: "desc" })).rejects.toThrow(
+    await expect(manager.setKrasichkiSettings({ sortBy: "desc" })).rejects.toThrow(
       /Cannot parse/,
     );
     expect(mockWriteFile).not.toHaveBeenCalled();
@@ -797,18 +797,18 @@ describe("setLlamaSettings", () => {
   it("should persist booleans and numbers with type fidelity", async () => {
     mockAccess.mockRejectedValue(new Error("ENOENT"));
 
-    await manager.setLlamaSettings({ reactToModelSelect: false });
+    await manager.setKrasichkiSettings({ reactToModelSelect: false });
 
     const [, firstWrite] = mockWriteFile.mock.calls[0];
     expect(JSON.parse(firstWrite as string)).toEqual({
-      llamaSettings: { reactToModelSelect: false },
+      krasichkiSettings: { reactToModelSelect: false },
     });
 
-    await manager.setLlamaSettings({ pollingTimeout: 120000 });
+    await manager.setKrasichkiSettings({ pollingTimeout: 120000 });
 
     const [, secondWrite] = mockWriteFile.mock.calls[1];
     expect(JSON.parse(secondWrite as string)).toEqual({
-      llamaSettings: { pollingTimeout: 120000 },
+      krasichkiSettings: { pollingTimeout: 120000 },
     });
   });
 
@@ -848,7 +848,7 @@ describe("resolveServerOverrides", () => {
 
   it("should return overrides for a server that has them configured", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: defaultBaseUrl(),
@@ -885,7 +885,7 @@ describe("resolveServerOverrides", () => {
 
   it("should return empty object for a server without overrides", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: defaultBaseUrl() }],
       },
     });
@@ -897,7 +897,7 @@ describe("resolveServerOverrides", () => {
 
   it("should return empty object when server URL is not in config", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "http://127.0.0.1:9090" }],
       },
     });
@@ -909,7 +909,7 @@ describe("resolveServerOverrides", () => {
 
   it("should use global settings when no project config exists", async () => {
     mockGetGlobalSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: "http://global:9090",
@@ -926,7 +926,7 @@ describe("resolveServerOverrides", () => {
 
   it("should prioritize project overrides over global overrides", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: "http://shared:9090",
@@ -936,7 +936,7 @@ describe("resolveServerOverrides", () => {
       },
     });
     mockGetGlobalSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: "http://shared:9090",
@@ -955,7 +955,7 @@ describe("resolveServerOverrides", () => {
 
   it("should return empty object when servers list is empty", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: { servers: [] },
+      krasichkiSettings: { servers: [] },
     });
 
     const result = await manager.resolveServerOverrides(defaultBaseUrl());
@@ -963,7 +963,7 @@ describe("resolveServerOverrides", () => {
     expect(result).toEqual({});
   });
 
-  it("should return empty object when llamaSettings is missing", async () => {
+  it("should return empty object when krasichkiSettings is missing", async () => {
     mockGetProjectSettings.mockReturnValue({});
 
     const result = await manager.resolveServerOverrides(defaultBaseUrl());
@@ -973,7 +973,7 @@ describe("resolveServerOverrides", () => {
 
   it("should support partial override objects", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: defaultBaseUrl(),
@@ -1024,7 +1024,7 @@ describe("Server with overrides", () => {
 
 describe("resolveServerConfigs passes overrides", () => {
   const mockGetAgentDir = vi.mocked(getAgentDir);
-  let savedLlamaServerUrl: string | undefined;
+  let savedKrasichkiServerUrl: string | undefined;
   const mockGetProjectSettings = vi.mocked(
     mockSettingsManager.getProjectSettings,
   );
@@ -1033,13 +1033,13 @@ describe("resolveServerConfigs passes overrides", () => {
   );
 
   afterEach(() => {
-    if (savedLlamaServerUrl !== undefined)
-      process.env.LLAMA_SERVER_URL = savedLlamaServerUrl;
+    if (savedKrasichkiServerUrl !== undefined)
+      process.env.KRASICHKI_SERVER_URL = savedKrasichkiServerUrl;
   });
 
   beforeEach(() => {
-    savedLlamaServerUrl = process.env.LLAMA_SERVER_URL;
-    delete process.env.LLAMA_SERVER_URL;
+    savedKrasichkiServerUrl = process.env.KRASICHKI_SERVER_URL;
+    delete process.env.KRASICHKI_SERVER_URL;
     vi.clearAllMocks();
     mockGetAgentDir.mockReturnValue("/fake/agent/dir");
     mockGetProjectSettings.mockReturnValue({});
@@ -1049,7 +1049,7 @@ describe("resolveServerConfigs passes overrides", () => {
 
   it("should pass resolved overrides to ServerOptions", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: "http://overrides-server:9090",
@@ -1071,9 +1071,9 @@ describe("resolveServerConfigs passes overrides", () => {
     expect(result[1].overrides).toEqual({});
   });
 
-  it("should pass headers from llamaSettings.servers to ServerOptions", async () => {
+  it("should pass headers from krasichkiSettings.servers to ServerOptions", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           {
             url: "http://headers-server:9090",
@@ -1215,7 +1215,7 @@ describe("Server.findOverrideForModel", () => {
 
 describe("resolveUrls", () => {
   const mockGetAgentDir = vi.mocked(getAgentDir);
-  let savedLlamaServerUrl: string | undefined;
+  let savedKrasichkiServerUrl: string | undefined;
   const mockGetProjectSettings = vi.mocked(
     mockSettingsManager.getProjectSettings,
   );
@@ -1227,13 +1227,13 @@ describe("resolveUrls", () => {
   afterEach(() => {
     // Restore the shell's value; tests that set it must rely on the
     // beforeEach cleanup below.
-    if (savedLlamaServerUrl !== undefined)
-      process.env.LLAMA_SERVER_URL = savedLlamaServerUrl;
+    if (savedKrasichkiServerUrl !== undefined)
+      process.env.KRASICHKI_SERVER_URL = savedKrasichkiServerUrl;
   });
 
   beforeEach(() => {
-    savedLlamaServerUrl = process.env.LLAMA_SERVER_URL;
-    delete process.env.LLAMA_SERVER_URL;
+    savedKrasichkiServerUrl = process.env.KRASICHKI_SERVER_URL;
+    delete process.env.KRASICHKI_SERVER_URL;
     vi.clearAllMocks();
     mockGetAgentDir.mockReturnValue("/fake/agent/dir");
     mockGetProjectSettings.mockReturnValue({});
@@ -1244,32 +1244,32 @@ describe("resolveUrls", () => {
 
   it("falls back to default when nothing is configured", async () => {
     const result = await manager.resolveUrls();
-    expect(result).toEqual([LLAMA_SERVER_URL]);
+    expect(result).toEqual([DEFAULT_SERVER_URL]);
   });
 
   it("prioritizes env variable over all config sources", async () => {
-    process.env.LLAMA_SERVER_URL = "http://env:9090";
+    process.env.KRASICHKI_SERVER_URL = "http://env:9090";
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "http://servers:9090" }],
       },
     });
     mockGetGlobalSettings.mockReturnValue({
-      llamaServerUrl: "http://legacy:7070",
+      krasichkiServerUrl: "http://legacy:7070",
     });
 
     const result = await manager.resolveUrls();
     expect(result).toEqual(["http://env:9090"]);
   });
 
-  it("prioritizes llamaSettings.servers over legacy llamaServerUrl", async () => {
+  it("prioritizes krasichkiSettings.servers over legacy krasichkiServerUrl", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "http://servers:9090" }],
       },
     });
     mockGetGlobalSettings.mockReturnValue({
-      llamaServerUrl: "http://legacy:7070",
+      krasichkiServerUrl: "http://legacy:7070",
     });
 
     const result = await manager.resolveUrls();
@@ -1278,12 +1278,12 @@ describe("resolveUrls", () => {
 
   it("falls back to legacy when servers is empty", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [],
       },
     });
     mockGetGlobalSettings.mockReturnValue({
-      llamaServerUrl: "http://legacy:7070",
+      krasichkiServerUrl: "http://legacy:7070",
     });
 
     const result = await manager.resolveUrls();
@@ -1292,22 +1292,22 @@ describe("resolveUrls", () => {
 
   it("returns empty arrays from settings when values are falsy", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: undefined,
       },
     });
     mockGetGlobalSettings.mockReturnValue({
-      llamaServerUrl: undefined,
+      krasichkiServerUrl: undefined,
     });
 
     const result = await manager.resolveUrls();
-    expect(result).toEqual([LLAMA_SERVER_URL]);
+    expect(result).toEqual([DEFAULT_SERVER_URL]);
   });
 });
 
 describe("URL resolution warnings", () => {
   const mockGetAgentDir = vi.mocked(getAgentDir);
-  let savedLlamaServerUrl: string | undefined;
+  let savedKrasichkiServerUrl: string | undefined;
   const mockGetProjectSettings = vi.mocked(
     mockSettingsManager.getProjectSettings,
   );
@@ -1319,13 +1319,13 @@ describe("URL resolution warnings", () => {
   afterEach(() => {
     // Restore the shell's value; tests that set it must rely on the
     // beforeEach cleanup below.
-    if (savedLlamaServerUrl !== undefined)
-      process.env.LLAMA_SERVER_URL = savedLlamaServerUrl;
+    if (savedKrasichkiServerUrl !== undefined)
+      process.env.KRASICHKI_SERVER_URL = savedKrasichkiServerUrl;
   });
 
   beforeEach(() => {
-    savedLlamaServerUrl = process.env.LLAMA_SERVER_URL;
-    delete process.env.LLAMA_SERVER_URL;
+    savedKrasichkiServerUrl = process.env.KRASICHKI_SERVER_URL;
+    delete process.env.KRASICHKI_SERVER_URL;
     vi.clearAllMocks();
     mockGetAgentDir.mockReturnValue("/fake/agent/dir");
     mockGetProjectSettings.mockReturnValue({});
@@ -1335,18 +1335,18 @@ describe("URL resolution warnings", () => {
   });
 
   it("collects warnings for invalid env URLs", async () => {
-    process.env.LLAMA_SERVER_URL = "invalid-url;http://good:9931";
+    process.env.KRASICHKI_SERVER_URL = "invalid-url;http://good:9931";
 
     const result = await manager.resolveUrls();
     expect(result).toEqual(["http://good:9931"]);
     expect(manager.takeWarnings()).toEqual([
-      "[pi-llama-cpp]\nIgnoring invalid server URL 'invalid-url' (needs http(s)://)",
+      "[pi-krasichki]\nIgnoring invalid server URL 'invalid-url' (needs http(s)://)",
     ]);
   });
 
   it("collects warnings for invalid server URLs", async () => {
     mockGetProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "bad-url" }, { url: "http://good:9931" }],
       },
     });
@@ -1354,12 +1354,12 @@ describe("URL resolution warnings", () => {
     const result = await manager.resolveUrls();
     expect(result).toEqual(["http://good:9931"]);
     expect(manager.takeWarnings()).toEqual([
-      "[pi-llama-cpp]\nIgnoring invalid server URL 'bad-url' (needs http(s)://)",
+      "[pi-krasichki]\nIgnoring invalid server URL 'bad-url' (needs http(s)://)",
     ]);
   });
 
   it("clears warnings after takeWarnings()", async () => {
-    process.env.LLAMA_SERVER_URL = "bad;http://good:9931";
+    process.env.KRASICHKI_SERVER_URL = "bad;http://good:9931";
 
     await manager.resolveUrls();
     expect(manager.takeWarnings()).toHaveLength(1);
@@ -1367,10 +1367,10 @@ describe("URL resolution warnings", () => {
   });
 });
 
-describe("getLlamaServers", () => {
+describe("getKrasichkiServers", () => {
   it("should return the servers list from settings", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [
           { url: "http://127.0.0.1:9931" },
           { url: "http://127.0.0.1:8081" },
@@ -1378,17 +1378,17 @@ describe("getLlamaServers", () => {
       },
     });
 
-    const result = await manager.getLlamaServers();
+    const result = await manager.getKrasichkiServers();
     expect(result).toHaveLength(2);
     expect(result[0].url).toBe("http://127.0.0.1:9931");
   });
 
   it("should return an empty array when no servers are configured", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {},
+      krasichkiSettings: {},
     });
 
-    const result = await manager.getLlamaServers();
+    const result = await manager.getKrasichkiServers();
     expect(result).toEqual([]);
   });
 });
@@ -1396,7 +1396,7 @@ describe("getLlamaServers", () => {
 describe("resolveServerTimeout", () => {
   it("should return the server timeout from resolveTimeouts", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: { serverTimeout: 5000 },
+      krasichkiSettings: { serverTimeout: 5000 },
     });
 
     expect(await manager.resolveServerTimeout()).toBe(5000);
@@ -1406,7 +1406,7 @@ describe("resolveServerTimeout", () => {
 describe("resolvePollingInterval", () => {
   it("should return the polling interval from resolveTimeouts", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: { pollingInterval: 20 },
+      krasichkiSettings: { pollingInterval: 20 },
     });
 
     expect(await manager.resolvePollingInterval()).toBe(20);
@@ -1416,7 +1416,7 @@ describe("resolvePollingInterval", () => {
 describe("resolvePollingTimeout", () => {
   it("should return the polling timeout from resolveTimeouts", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: { pollingTimeout: 30000 },
+      krasichkiSettings: { pollingTimeout: 30000 },
     });
 
     expect(await manager.resolvePollingTimeout()).toBe(30000);
@@ -1426,7 +1426,7 @@ describe("resolvePollingTimeout", () => {
 describe("resolveEnableSSE", () => {
   it("should return true when enableSSE is not set (default)", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {},
+      krasichkiSettings: {},
     });
 
     expect(await manager.resolveEnableSSE()).toBe(true);
@@ -1434,7 +1434,7 @@ describe("resolveEnableSSE", () => {
 
   it("should return the configured enableSSE value", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: { enableSSE: false },
+      krasichkiSettings: { enableSSE: false },
     });
 
     expect(await manager.resolveEnableSSE()).toBe(false);
@@ -1547,21 +1547,21 @@ describe("resolveThinkingBudgets undefined fallback", () => {
 });
 
 describe("parseUrls edge cases", () => {
-  let savedLlamaServerUrl: string | undefined;
+  let savedKrasichkiServerUrl: string | undefined;
 
   afterEach(() => {
-    if (savedLlamaServerUrl !== undefined)
-      process.env.LLAMA_SERVER_URL = savedLlamaServerUrl;
+    if (savedKrasichkiServerUrl !== undefined)
+      process.env.KRASICHKI_SERVER_URL = savedKrasichkiServerUrl;
   });
 
   beforeEach(() => {
-    savedLlamaServerUrl = process.env.LLAMA_SERVER_URL;
-    delete process.env.LLAMA_SERVER_URL;
+    savedKrasichkiServerUrl = process.env.KRASICHKI_SERVER_URL;
+    delete process.env.KRASICHKI_SERVER_URL;
   });
 
   it("should skip empty URL segments from trailing semicolons", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "http://good:9931;" }],
       },
     });
@@ -1572,7 +1572,7 @@ describe("parseUrls edge cases", () => {
 
   it("should skip empty URL segments from consecutive semicolons", async () => {
     mockSettingsManager.getProjectSettings.mockReturnValue({
-      llamaSettings: {
+      krasichkiSettings: {
         servers: [{ url: "http://good:9931;;http://also-good:8080" }],
       },
     });

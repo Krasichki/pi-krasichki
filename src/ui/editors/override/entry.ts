@@ -1,4 +1,4 @@
-import type { LlamaServer, ModelOverride } from "../../../interfaces/settings";
+import type { KrasichkiServer, ModelOverride } from "../../../interfaces/settings";
 
 /**
  * One override entry: the pattern key and its override object. Owns the
@@ -16,7 +16,7 @@ export class OverrideEntry {
    * Entries of a server's overrides map, in map iteration order (the
    * order the entry list renders and mutates by).
    */
-  static listFrom(server: LlamaServer | undefined): OverrideEntry[] {
+  static listFrom(server: KrasichkiServer | undefined): OverrideEntry[] {
     return Object.entries(server?.overrides ?? {}).map(
       ([pattern, override]) => new OverrideEntry(pattern, override),
     );

@@ -17,7 +17,7 @@ import type { CompletionTracker } from "./completionTracker";
 import type { SettingsService } from "../settings/settings";
 
 /**
- * `/models` subcommand completions. Module-level so
+ * `/krasichki` subcommand completions. Module-level so
  * {@link CommandManager.getArgumentCompletions} doesn't rebuild the
  * table on every keystroke.
  */
@@ -45,17 +45,17 @@ const ARGUMENT_COMPLETIONS: AutocompleteItem[] = [
   {
     value: "settings",
     label: "settings",
-    description: "Configure llamaSettings",
+    description: "Configure krasichkiSettings",
   },
   {
     value: "servers",
     label: "servers",
-    description: "Manage llama.cpp server URLs",
+    description: "Manage server URLs",
   },
   {
     value: "overrides",
     label: "overrides",
-    description: "Manage llama.cpp model overrides",
+    description: "Manage model overrides",
   },
 ];
 
@@ -86,7 +86,7 @@ export class CommandManager {
   }
 
   /**
-   * Sets up the argument completions for the `/models` command
+   * Sets up the argument completions for the `/krasichki` command
    *
    * @param prefix Prefix written by the user
    * @returns Completions with that prefix
@@ -99,7 +99,7 @@ export class CommandManager {
   }
 
   /**
-   * Executes the action for the `/models` command.
+   * Executes the action for the `/krasichki` command.
    *
    * @param args Subcommand keyword (e.g. "settings", "servers")
    * @param ctx The context used by Pi

@@ -6,7 +6,7 @@ import { join } from "node:path";
  * Wraps one or more lines in the standard warning header.
  */
 export const warnUser = (...lines: string[]): string =>
-  ["[pi-llama-cpp]", ...lines].join("\n");
+  ["[pi-krasichki]", ...lines].join("\n");
 
 /**
  * Extracts a human-readable message from an unknown error value.
@@ -47,7 +47,7 @@ export const authRequiredMessage = (
 export const timeoutMessage = (baseUrl: string, timeout: number): string =>
   warnUser(
     `Server initialization for '${baseUrl}' took more than ${timeout} ms, so it has been skipped.`,
-    `Run '/models' to retry without timeout and see all models.`,
+    `Run '/krasichki' to retry without timeout and see all models.`,
   );
 
 /**
@@ -87,7 +87,7 @@ export const duplicateUrlWarning = (url: string): string =>
  * @param label The label of the subcommand (e.g. "settings", "servers").
  */
 export const tuiRequired = (label: string): string =>
-  warnUser(`/models ${label} requires an interactive session (TUI)`);
+  warnUser(`/krasichki ${label} requires an interactive session (TUI)`);
 
 /**
  * Generates a warning message for a provider that failed to initialize.

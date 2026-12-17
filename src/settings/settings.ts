@@ -4,8 +4,8 @@ import { join } from "node:path";
 import type { SortBy } from "../interfaces/sortBy";
 import type { ServerOptions } from "../interfaces/server";
 import type {
-  LlamaServer,
-  LlamaSettings,
+  KrasichkiServer,
+  KrasichkiSettings,
   ModelOverride,
 } from "../interfaces/settings";
 import { CredentialResolver } from "../utils/credentialResolver";
@@ -54,17 +54,17 @@ export class SettingsService {
   }
 
   /**
-   * Convenience method for the `llamaSettings` key.
+   * Convenience method for the `krasichkiSettings` key.
    */
-  async getLlamaSettings(): Promise<LlamaSettings> {
-    return this.reader.getLlamaSettings();
+  async getKrasichkiSettings(): Promise<KrasichkiSettings> {
+    return this.reader.getKrasichkiSettings();
   }
 
   /**
    * Convenience method for the merged `servers` list.
    */
-  async getLlamaServers(): Promise<LlamaServer[]> {
-    return this.reader.getLlamaServers();
+  async getKrasichkiServers(): Promise<KrasichkiServer[]> {
+    return this.reader.getKrasichkiServers();
   }
 
   /**
@@ -164,18 +164,18 @@ export class SettingsService {
   }
 
   /**
-   * Persists multiple llamaSettings fields to settings and reloads.
+   * Persists multiple krasichkiSettings fields to settings and reloads.
    */
-  async setLlamaSettings(partial: Partial<LlamaSettings>): Promise<void> {
-    return this.writer.setLlamaSettings(partial);
+  async setKrasichkiSettings(partial: Partial<KrasichkiSettings>): Promise<void> {
+    return this.writer.setKrasichkiSettings(partial);
   }
 
   /**
-   * Deletes one llamaSettings field from settings and reloads.
+   * Deletes one krasichkiSettings field from settings and reloads.
    */
-  async deleteLlamaSetting<K extends keyof LlamaSettings>(
+  async deleteKrasichkiSetting<K extends keyof KrasichkiSettings>(
     key: K,
   ): Promise<void> {
-    return this.writer.deleteLlamaSetting(key);
+    return this.writer.deleteKrasichkiSetting(key);
   }
 }

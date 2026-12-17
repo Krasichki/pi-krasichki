@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiClient } from "../../src/api/client";
-import { LlamaServerChannel } from "../../src/sse/llamaServerChannel";
+import { ServerChannel } from "../../src/sse/serverChannel";
 import { makeResolverStub } from "../mocks/settings";
 import { createMockApiClient } from "../mocks/apiClient";
 
 /**
- * Builds an LlamaServerChannel bound to a stub server, mirroring how
+ * Builds an ServerChannel bound to a stub server, mirroring how
  * `Server.initialize()` wires it up (timeouts come from the resolver).
  */
 const createChannel = (
   pollingTimeout = 60000,
   serverTimeout = 1000,
   fetchFn?: typeof globalThis.fetch,
-): LlamaServerChannel => {
+): ServerChannel => {
   const apiClient = fetchFn
     ? new ApiClient({
         baseUrl: "http://127.0.0.1:9931",
@@ -22,7 +22,7 @@ const createChannel = (
         fetchFn,
       })
     : createMockApiClient("http://127.0.0.1:9931");
-  return new LlamaServerChannel(
+  return new ServerChannel(
     "http://127.0.0.1:9931",
     apiClient,
     makeResolverStub({
@@ -32,7 +32,7 @@ const createChannel = (
   );
 };
 
-describe("LlamaServerChannel subscribeToStatus", () => {
+describe("ServerChannel subscribeToStatus", () => {
   it("should reject after the server's pollingTimeout, not the constant", async () => {
     vi.useFakeTimers();
     // Never-resolving fetch: the connection stays open but no events arrive
@@ -123,7 +123,7 @@ describe("LlamaServerChannel subscribeToStatus", () => {
 
   it("should reject when resolvePollingTimeout throws, not hang forever", async () => {
     const apiClient = createMockApiClient("http://127.0.0.1:9931");
-    const channel = new LlamaServerChannel(
+    const channel = new ServerChannel(
       "http://127.0.0.1:9931",
       apiClient,
       makeResolverStub({
@@ -139,7 +139,7 @@ describe("LlamaServerChannel subscribeToStatus", () => {
   });
 });
 
-describe("LlamaServerChannel subscribeToProgress", () => {
+describe("ServerChannel subscribeToProgress", () => {
   it("should emit progress from loading status events", async () => {
     vi.useFakeTimers();
 
@@ -204,14 +204,14 @@ describe("LlamaServerChannel subscribeToProgress", () => {
   });
 });
 
-describe("LlamaServerChannel probeSSE", () => {
+describe("ServerChannel probeSSE", () => {
   it("should return false when enableSSE is disabled", async () => {
     const resolver = makeResolverStub({
       resolveEnableSSE: vi.fn(async () => false),
       resolvePollingTimeout: vi.fn(async () => 60000),
       resolveServerTimeout: vi.fn(async () => 1000),
     });
-    const channel = new LlamaServerChannel(
+    const channel = new ServerChannel(
       "http://127.0.0.1:9931",
       createMockApiClient("http://127.0.0.1:9931"),
       resolver,
@@ -300,7 +300,7 @@ describe("LlamaServerChannel probeSSE", () => {
   });
 });
 
-describe("LlamaServerChannel disconnect", () => {
+describe("ServerChannel disconnect", () => {
   it("should clean up all subscriptions and disconnect the connection", () => {
     const channel = createChannel(60000, 1000);
 
@@ -317,7 +317,7 @@ describe("LlamaServerChannel disconnect", () => {
   });
 });
 
-describe("LlamaServerChannel cleanup on last callback removal", () => {
+describe("ServerChannel cleanup on last callback removal", () => {
   it("should clean up callbacks when the last callback is removed", () => {
     const channel = createChannel(60000, 1000);
 

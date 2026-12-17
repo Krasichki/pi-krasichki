@@ -1,4 +1,4 @@
-import type { LlamaSettings } from "../../interfaces/settings";
+import type { KrasichkiSettings } from "../../interfaces/settings";
 import { SettingsItem, type ValidationResult } from "../base";
 
 export class AutoloadOnMessageSettingsItem extends SettingsItem<boolean> {
@@ -12,13 +12,13 @@ export class AutoloadOnMessageSettingsItem extends SettingsItem<boolean> {
     return true;
   }
 
-  format(config: LlamaSettings): string {
+  format(config: KrasichkiSettings): string {
     return (config[this.id] ?? AutoloadOnMessageSettingsItem.defaultValue)
       ? "on"
       : "off";
   }
 
-  setConfig(_config: LlamaSettings, value: string): ValidationResult {
+  setConfig(_config: KrasichkiSettings, value: string): ValidationResult {
     return {
       valid: true,
       config: { autoloadOnMessage: value === "on" },

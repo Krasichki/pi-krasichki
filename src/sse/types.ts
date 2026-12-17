@@ -1,5 +1,5 @@
 /**
- * SSE event types from llama-server's /models/sse endpoint
+ * SSE event types from the server's /models/sse endpoint
  */
 
 /**

@@ -1,5 +1,5 @@
 /**
- * The structure of llama-server's /props endpoint
+ * The structure of the server's /props endpoint
  */
 export interface PropsEndpoint {
   // Only routers report "router"; single/legacy values are unprobed.
@@ -31,7 +31,7 @@ export interface LlamaSwapPropsError {
 }
 
 /**
- * The structure of llama-server's /props?model=<id> endpoint
+ * The structure of the server's /props?model=<id> endpoint
  */
 export interface PropsModelEndpoint {
   error?: PropsError;

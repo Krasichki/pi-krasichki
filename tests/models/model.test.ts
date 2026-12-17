@@ -54,7 +54,7 @@ describe("Model (facade)", () => {
 
   describe("serverId", () => {
     it("returns the server provider ID", () => {
-      expect(createModel().serverId).toBe("llama-server=http://127.0.0.1:9931");
+      expect(createModel().serverId).toBe("krasichki=http://127.0.0.1:9931");
     });
   });
 

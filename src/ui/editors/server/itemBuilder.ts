@@ -2,7 +2,7 @@ import { getSettingsListTheme } from "@earendil-works/pi-coding-agent";
 import type { SettingItem } from "@earendil-works/pi-tui";
 import { SettingsList } from "@earendil-works/pi-tui";
 import type { DialogFactory } from "../../dialog/factory";
-import type { LlamaServer } from "../../../interfaces/settings";
+import type { KrasichkiServer } from "../../../interfaces/settings";
 import type { BaseViewOptions } from "../../views/listOptions";
 import { FIELDS, FieldMessages, HINTS, TITLES, pluralize } from "../../strings";
 import { ItemBuilder } from "../itemBuilder";
@@ -13,7 +13,7 @@ import { ModelsFilterView } from "./modelsView";
 /**
  * Builds `SettingItem` objects for server rows and their field-edit submenus.
  */
-export class ServerItemBuilder extends ItemBuilder<LlamaServer, ServerField> {
+export class ServerItemBuilder extends ItemBuilder<KrasichkiServer, ServerField> {
   constructor(
     dialogs: DialogFactory,
     /** Options for constructing the models-filter drill-down view. */
@@ -52,7 +52,7 @@ export class ServerItemBuilder extends ItemBuilder<LlamaServer, ServerField> {
    * @returns The built `SettingItem`.
    */
   buildRow(
-    server: LlamaServer,
+    server: KrasichkiServer,
     index: number,
     onChange: (field: string, value: string) => void,
     healthEmoji: string,
@@ -141,7 +141,7 @@ export class ServerItemBuilder extends ItemBuilder<LlamaServer, ServerField> {
 }
 
 /** Row summary for the models-filter row: entry count or `all models`. */
-function modelsSummary(server: LlamaServer): string {
+function modelsSummary(server: KrasichkiServer): string {
   if (!server.models) return "all models";
   return pluralize(server.models.length, "entry", "entries");
 }

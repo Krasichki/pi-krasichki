@@ -15,7 +15,7 @@ describe("ServerFactory.create", () => {
   it("should resolve the URL-based provider ID when customId is unset", async () => {
     const resolver = makeResolverStub({
       resolveApiKey: vi.fn((id) =>
-        id === "llama-server=http://127.0.0.1:9931"
+        id === "krasichki=http://127.0.0.1:9931"
           ? "my-secret-key"
           : "placeholder",
       ),
@@ -45,7 +45,7 @@ describe("ServerFactory.create", () => {
 
     expect(result.status).toBe(ServerStatus.READY);
     expect(resolver.resolveApiKey).toHaveBeenCalledWith(
-      "llama-server=http://127.0.0.1:9931",
+      "krasichki=http://127.0.0.1:9931",
     );
   });
 

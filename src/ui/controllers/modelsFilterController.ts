@@ -1,9 +1,9 @@
 import { DialogFactory } from "../dialog/factory";
 import type { SettingsList, TUI } from "@earendil-works/pi-tui";
-import type { LlamaServer } from "../../interfaces/settings";
+import type { KrasichkiServer } from "../../interfaces/settings";
 import type { BaseViewOptions } from "../views/listOptions";
 import { FIELDS, FieldMessages, TITLES } from "../strings";
-import { LlamaServerBuilder } from "../editors/server/serverBuilder";
+import { ServerBuilder } from "../editors/server/serverBuilder";
 import { BaseListController } from "./baseListController";
 
 /**
@@ -33,7 +33,7 @@ export interface ModelsFilterViewHandle {
  * Controller for the per-server models-filter entry list.
  *
  * Manages the add/delete dialog lifecycle, selectedIndex mirroring, and
- * persistence for `llamaSettings.servers[].models`. Each entry is one
+ * persistence for `krasichkiSettings.servers[].models`. Each entry is one
  * verbatim string (plain name = allowlist, `-name` = blocklist) — there
  * are no field submenus inside an entry.
  */
@@ -81,7 +81,7 @@ export class ModelsFilterController extends BaseListController {
    */
   async saveAdd(entry: string): Promise<void> {
     const next = this.withServer((server) =>
-      LlamaServerBuilder.from(server).addModel(entry).build(),
+      ServerBuilder.from(server).addModel(entry).build(),
     );
     if (!next) return;
     const ok = await this.persistSnapshot(next);
@@ -94,7 +94,7 @@ export class ModelsFilterController extends BaseListController {
    */
   async deleteSelected(): Promise<void> {
     const next = this.withServer((server) =>
-      LlamaServerBuilder.from(server).removeModelAt(this.selectedIndex).build(),
+      ServerBuilder.from(server).removeModelAt(this.selectedIndex).build(),
     );
     if (!next) return;
     const ok = await this.persistSnapshot(next);
@@ -152,7 +152,7 @@ export class ModelsFilterController extends BaseListController {
   }
 
   /** The server currently being edited, or `undefined` if out of range. */
-  private server(): LlamaServer | undefined {
+  private server(): KrasichkiServer | undefined {
     return this.options.servers[this.serverIndex];
   }
 
@@ -161,8 +161,8 @@ export class ModelsFilterController extends BaseListController {
    * @returns The next server array, or `undefined` if out of range.
    */
   private withServer(
-    fn: (server: LlamaServer) => LlamaServer,
-  ): LlamaServer[] | undefined {
+    fn: (server: KrasichkiServer) => KrasichkiServer,
+  ): KrasichkiServer[] | undefined {
     const server = this.server();
     if (!server) return undefined;
     return this.options.servers.map((s, i) =>

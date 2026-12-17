@@ -60,43 +60,43 @@ describe("SettingsStore.updateKey — file content", () => {
     );
 
     const store = new SettingsStore(SETTINGS_PATH);
-    await store.updateKey("llamaSettings", () => ({ sortBy: "asc" }));
+    await store.updateKey("krasichkiSettings", () => ({ sortBy: "asc" }));
 
     const [, written] = mockWriteFile.mock.calls[0];
     expect(JSON.parse(written as string)).toEqual({
-      llamaSettings: { sortBy: "asc" },
+      krasichkiSettings: { sortBy: "asc" },
     });
   });
 
   it("should preserve unrelated keys, their order, and merge into an existing target key", async () => {
     mockReadFile.mockResolvedValue(
-      '{"aaa":1,"llamaSettings":{"sortBy":"asc"},"zzz":9}',
+      '{"aaa":1,"krasichkiSettings":{"sortBy":"asc"},"zzz":9}',
     );
 
     const store = new SettingsStore(SETTINGS_PATH);
-    await store.updateKey("llamaSettings", (current) => ({
+    await store.updateKey("krasichkiSettings", (current) => ({
       ...(current as Record<string, unknown>),
       sortBy: "desc",
     }));
 
     const [, written] = mockWriteFile.mock.calls[0];
     const parsed = JSON.parse(written as string);
-    expect(Object.keys(parsed)).toEqual(["aaa", "llamaSettings", "zzz"]);
-    expect(parsed.llamaSettings).toEqual({ sortBy: "desc" });
+    expect(Object.keys(parsed)).toEqual(["aaa", "krasichkiSettings", "zzz"]);
+    expect(parsed.krasichkiSettings).toEqual({ sortBy: "desc" });
   });
 
   it("should start from {} when the target key holds a non-object (null)", async () => {
-    mockReadFile.mockResolvedValue('{"llamaSettings":null}');
+    mockReadFile.mockResolvedValue('{"krasichkiSettings":null}');
 
     const store = new SettingsStore(SETTINGS_PATH);
-    await store.updateKey("llamaSettings", (current) => ({
+    await store.updateKey("krasichkiSettings", (current) => ({
       ...(typeof current === "object" && current !== null ? current : {}),
       autoloadOnMessage: true,
     }));
 
     const [, written] = mockWriteFile.mock.calls[0];
     expect(JSON.parse(written as string)).toEqual({
-      llamaSettings: { autoloadOnMessage: true },
+      krasichkiSettings: { autoloadOnMessage: true },
     });
   });
 });
@@ -109,10 +109,10 @@ describe("SettingsStore.updateKey — write path", () => {
   });
 
   it("should write to <path>.tmp with 2-space indent, then rename onto the real path", async () => {
-    mockReadFile.mockResolvedValue('{"llamaSettings":{"sortBy":"asc"}}');
+    mockReadFile.mockResolvedValue('{"krasichkiSettings":{"sortBy":"asc"}}');
 
     const store = new SettingsStore(SETTINGS_PATH);
-    await store.updateKey("llamaSettings", (current) => ({
+    await store.updateKey("krasichkiSettings", (current) => ({
       ...(current as Record<string, unknown>),
       sortBy: "desc",
     }));
@@ -120,7 +120,7 @@ describe("SettingsStore.updateKey — write path", () => {
     expect(mockWriteFile).toHaveBeenCalledTimes(1);
     expect(mockWriteFile).toHaveBeenCalledWith(
       `${SETTINGS_PATH}.tmp`,
-      expect.stringContaining('\n  "llamaSettings"'),
+      expect.stringContaining('\n  "krasichkiSettings"'),
       "utf-8",
     );
     expect(mockRename).toHaveBeenCalledTimes(1);
@@ -139,11 +139,11 @@ describe("SettingsStore.updateKey — write path", () => {
     });
 
     const store = new SettingsStore(SETTINGS_PATH);
-    const first = store.updateKey("llamaSettings", (current) => ({
+    const first = store.updateKey("krasichkiSettings", (current) => ({
       ...(current as Record<string, unknown>),
       first: 1,
     }));
-    const second = store.updateKey("llamaSettings", (current) => ({
+    const second = store.updateKey("krasichkiSettings", (current) => ({
       ...(current as Record<string, unknown>),
       second: 2,
     }));
@@ -158,23 +158,23 @@ describe("SettingsStore.updateKey — write path", () => {
     const [, firstWrite] = mockWriteFile.mock.calls[0];
     const [, secondWrite] = mockWriteFile.mock.calls[1];
     expect(JSON.parse(firstWrite as string)).toEqual({
-      llamaSettings: { first: 1 },
+      krasichkiSettings: { first: 1 },
     });
     expect(JSON.parse(secondWrite as string)).toEqual({
-      llamaSettings: { first: 1, second: 2 },
+      krasichkiSettings: { first: 1, second: 2 },
     });
   });
 
   it("should reject a failing write but let the next queued update still run", async () => {
-    mockReadFile.mockResolvedValue('{"llamaSettings":{}}');
+    mockReadFile.mockResolvedValue('{"krasichkiSettings":{}}');
     mockWriteFile.mockRejectedValueOnce(new Error("ENOSPC: simulated"));
 
     const store = new SettingsStore(SETTINGS_PATH);
-    const failing = store.updateKey("llamaSettings", (current) => ({
+    const failing = store.updateKey("krasichkiSettings", (current) => ({
       ...(current as Record<string, unknown>),
       a: 1,
     }));
-    const following = store.updateKey("llamaSettings", (current) => ({
+    const following = store.updateKey("krasichkiSettings", (current) => ({
       ...(current as Record<string, unknown>),
       b: 2,
     }));
@@ -184,7 +184,7 @@ describe("SettingsStore.updateKey — write path", () => {
 
     const [, lastWrite] = mockWriteFile.mock.calls[1];
     expect(JSON.parse(lastWrite as string)).toEqual({
-      llamaSettings: { b: 2 },
+      krasichkiSettings: { b: 2 },
     });
   });
 });

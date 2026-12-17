@@ -1,6 +1,6 @@
 /**
  * Default port for the llama.cpp server used in tests.
- * Mirrors {@link ../../src/constants}.LLAMA_SERVER_URL so the two stay in sync.
+ * Mirrors {@link ../../src/constants}.DEFAULT_SERVER_URL so the two stay in sync.
  */
 export const DEFAULT_PORT = 9931;
 

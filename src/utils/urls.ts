@@ -12,7 +12,7 @@ export class ServerUrl {
   }
 
   /** True when the URL carries an http(s) scheme — the only schemes
-   * llama-server endpoints use. */
+   * model-server endpoints use. */
   static isValid(url: string): boolean {
     return /^https?:\/\//i.test(url);
   }

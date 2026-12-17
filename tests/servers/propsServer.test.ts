@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LlamaCppServer } from "../../src/servers/llamaCppServer";
+import { PropsServer } from "../../src/servers/propsServer";
 import { Status } from "../../src/enums/status";
 import { createRpcFetch } from "../mocks/rpc";
 import { createMockRpc } from "../mocks/mockRpc";
@@ -14,8 +14,8 @@ beforeEach(() => {
   mockRpc.mockReset();
 });
 
-/** Minimal concrete subclass — LlamaCppServer is abstract. */
-class TestLlamaCppServer extends LlamaCppServer {
+/** Minimal concrete subclass — PropsServer is abstract. */
+class TestPropsServer extends PropsServer {
   override mode = "test" as never;
   override async getContextSize(): Promise<number> {
     return 0;
@@ -25,7 +25,7 @@ class TestLlamaCppServer extends LlamaCppServer {
 const createServer = (overrides = {}) => {
   const apiClient = createMockApiClient("http://127.0.0.1:9931", mockFetch);
   return Object.assign(
-    new TestLlamaCppServer(
+    new TestPropsServer(
       {
         resolveServerTimeout: vi.fn(async () => 5000),
         resolvePollingInterval: vi.fn(async () => 500),
@@ -41,7 +41,7 @@ const createServer = (overrides = {}) => {
   );
 };
 
-describe("LlamaCppServer fetchModelProps", () => {
+describe("PropsServer fetchModelProps", () => {
   it("should call the /props endpoint with model id", async () => {
     mockRpc.mockResolvedValueOnce({
       is_sleeping: false,
@@ -73,7 +73,7 @@ describe("LlamaCppServer fetchModelProps", () => {
   });
 });
 
-describe("LlamaCppServer getThinkingLevelMap", () => {
+describe("PropsServer getThinkingLevelMap", () => {
   it("should return all levels as supported when /props fails", async () => {
     mockRpc.mockRejectedValueOnce(new Error("props error"));
 
@@ -171,7 +171,7 @@ describe("LlamaCppServer getThinkingLevelMap", () => {
   });
 });
 
-describe("LlamaCppServer getModelStatus", () => {
+describe("PropsServer getModelStatus", () => {
   it("should return LOADED when not sleeping and no error", async () => {
     mockRpc.mockResolvedValueOnce({ is_sleeping: false });
     const server = createServer();
@@ -211,7 +211,7 @@ describe("LlamaCppServer getModelStatus", () => {
   });
 });
 
-describe("LlamaCppServer getCapabilities", () => {
+describe("PropsServer getCapabilities", () => {
   it("should return ['text','image'] when modalities.vision is true", async () => {
     mockRpc.mockResolvedValueOnce({ modalities: { vision: true } });
     const server = createServer();

@@ -4,7 +4,7 @@ import type { ServerStatus } from "../enums/serverStatus";
 import type { ModelOverride } from "./settings";
 
 /**
- * Minimal settings resolver for {@link Server}, `LlamaServerChannel`, and
+ * Minimal settings resolver for {@link Server}, `ServerChannel`, and
  * `Model`. Decouples all components from `SettingsService` —
  * consumers depend on this interface, not on the settings service.
  * Implemented by `SettingsService`.
@@ -46,7 +46,7 @@ export interface ServerSettingsResolver {
 /**
  * Identity of a llama.cpp server endpoint.
  *
- * Persisted counterpart: {@link LlamaServer} (`llamaSettings.servers`),
+ * Persisted counterpart: {@link KrasichkiServer} (`krasichkiSettings.servers`),
  * whose `url`/`id`/`name` map onto these fields.
  */
 export interface ServerOptions {
@@ -63,19 +63,19 @@ export interface ServerOptions {
    */
   customName?: string;
   /**
-   * Custom HTTP headers from `llamaSettings.servers`, as written in the
+   * Custom HTTP headers from `krasichkiSettings.servers`, as written in the
    * settings (unresolved). Resolve them with
    * {@link ServerSettingsResolver.resolveHeaders}.
    */
   headers?: Record<string, string>;
   /**
-   * Per-model overrides resolved from `llamaSettings.servers`. See
+   * Per-model overrides resolved from `krasichkiSettings.servers`. See
    * {@link ModelOverride} for the fallback semantics of each field.
    */
   overrides?: Record<string, ModelOverride>;
   /**
-   * Model filter resolved from `llamaSettings.servers[].models`. See
-   * {@link LlamaServer.models} for the semantics.
+   * Model filter resolved from `krasichkiSettings.servers[].models`. See
+   * {@link KrasichkiServer.models} for the semantics.
    */
   models?: string[];
 }

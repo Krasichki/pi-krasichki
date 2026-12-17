@@ -1,7 +1,7 @@
 import { ApiClient } from "../../../api/client";
 import { Server } from "../../../servers/server";
 import { ServerStatus } from "../../../enums/serverStatus";
-import type { LlamaServer } from "../../../interfaces/settings";
+import type { KrasichkiServer } from "../../../interfaces/settings";
 import { ServerIds } from "../../../utils/serverIds";
 
 /**
@@ -15,7 +15,7 @@ export class ServerDisplay {
    * custom id override exists (mirrors `Server.providerId`). Returns the
    * empty string when there is nothing to show.
    */
-  static suffix(server: LlamaServer): string {
+  static suffix(server: KrasichkiServer): string {
     if (!server.id && !server.name) return "";
     const id = ServerIds.resolve(server.url, server.id);
     return server.name ? `(${id} - ${server.name})` : `(${server.id})`;

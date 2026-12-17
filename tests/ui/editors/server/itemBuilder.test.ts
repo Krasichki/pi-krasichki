@@ -3,7 +3,7 @@ import { ServerItemBuilder } from "../../../../src/ui/editors/server/itemBuilder
 import { DialogFactory } from "../../../../src/ui/dialog/factory";
 import { createMockTui } from "../../../mocks/tui";
 import { createMockTheme } from "../../../mocks/theme";
-import type { LlamaServer } from "../../../../src/interfaces/settings";
+import type { KrasichkiServer } from "../../../../src/interfaces/settings";
 
 describe("ServerItemBuilder", () => {
   const mockTui = createMockTui();
@@ -12,7 +12,7 @@ describe("ServerItemBuilder", () => {
   const builder = new ServerItemBuilder(dialogs);
 
   describe("buildRow", () => {
-    const mockServer: LlamaServer = {
+    const mockServer: KrasichkiServer = {
       url: "http://localhost:9931",
       id: "test-server",
       name: "Test Server",

@@ -1,4 +1,4 @@
-/** The possible statuses of llama-server models */
+/** The possible statuses of a server's models */
 export enum Status {
   LOADED = "loaded",
   LOADING = "loading",

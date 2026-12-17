@@ -78,7 +78,7 @@ describe("CommandManager", () => {
   });
 
   describe("getArgumentCompletions", () => {
-    it("should provide completions for /models", () => {
+    it("should provide completions for /krasichki", () => {
       const completions = commandManager.getArgumentCompletions("");
       expect(completions).toHaveLength(7);
       expect(completions?.map((c) => c.value)).toEqual([
@@ -149,7 +149,7 @@ describe("CommandManager", () => {
       // and the model.unload() calls happen synchronously; the
       // "Unloaded all" notification fires later after the settled promise.
       expect(ctx.ui.notify).toHaveBeenCalledWith(
-        "Unloading Llama.cpp models...",
+        "Unloading Krasichki models...",
         "info",
       );
       expect(model1.unload).toHaveBeenCalled();
@@ -321,7 +321,7 @@ describe("CommandManager", () => {
     });
   });
 
-  describe("/models settings menu", () => {
+  describe("/krasichki settings menu", () => {
     it("should open the settings menu without touching servers", async () => {
       const updateSpy = vi
         .spyOn(serverManager, "update")
@@ -342,13 +342,13 @@ describe("CommandManager", () => {
 
       expect(ctx.ui.custom).not.toHaveBeenCalled();
       expect(ctx.ui.notify).toHaveBeenCalledWith(
-        "[pi-llama-cpp]\n/models settings requires an interactive session (TUI)",
+        "[pi-krasichki]\n/krasichki settings requires an interactive session (TUI)",
         "warning",
       );
     });
   });
 
-  describe("/models servers editor", () => {
+  describe("/krasichki servers editor", () => {
     const ESC = "\x1b";
     const ENTER = "\r";
 
@@ -393,14 +393,14 @@ describe("CommandManager", () => {
 
       expect(ctx.ui.custom).not.toHaveBeenCalled();
       expect(ctx.ui.notify).toHaveBeenCalledWith(
-        "[pi-llama-cpp]\n/models servers requires an interactive session (TUI)",
+        "[pi-krasichki]\n/krasichki servers requires an interactive session (TUI)",
         "warning",
       );
     });
 
     it("should wire the editor to the merged servers and the write path", async () => {
       const editorSettings = makeSettingsStub({
-        getLlamaServers: vi.fn(async () => [{ url: "http://seed:1" }]),
+        getKrasichkiServers: vi.fn(async () => [{ url: "http://seed:1" }]),
       });
       const wireEventManager = createMockEventManager(
         serverManager,
@@ -444,7 +444,7 @@ describe("CommandManager", () => {
       expect(editor.render(80).join("\n")).toContain("http://seed:1");
 
       // Add a server through the wizard (URL → ID → name) →
-      // setLlamaSettings({ servers: … }) persists only after the final step
+      // setKrasichkiSettings({ servers: … }) persists only after the final step
       editor.handleInput("a");
       expect(editor.render(80).join("\n")).toContain("Add server · 1/3");
       for (const ch of "http://new:2") editor.handleInput(ch);
@@ -456,7 +456,7 @@ describe("CommandManager", () => {
       // Wait for async persist and rebuild (fake timers flush deterministically)
       vi.useFakeTimers();
       await vi.advanceTimersByTimeAsync(0);
-      expect(editorSettings.setLlamaSettings).toHaveBeenCalledWith({
+      expect(editorSettings.setKrasichkiSettings).toHaveBeenCalledWith({
         servers: [{ url: "http://seed:1" }, { url: "http://new:2" }],
       });
 
@@ -468,7 +468,7 @@ describe("CommandManager", () => {
 
     it("should persist nothing when the add wizard is cancelled", async () => {
       const editorSettings = makeSettingsStub({
-        getLlamaServers: vi.fn(async () => [{ url: "http://seed:1" }]),
+        getKrasichkiServers: vi.fn(async () => [{ url: "http://seed:1" }]),
       });
       const cancelledEventManager = createMockEventManager(
         serverManager,
@@ -505,7 +505,7 @@ describe("CommandManager", () => {
       vi.useFakeTimers();
       await vi.advanceTimersByTimeAsync(0);
 
-      expect(editorSettings.setLlamaSettings).not.toHaveBeenCalled();
+      expect(editorSettings.setKrasichkiSettings).not.toHaveBeenCalled();
       // Back to the list view
       expect(editor.render(80).join("\n")).toContain("http://seed:1");
       vi.useRealTimers();
@@ -513,7 +513,7 @@ describe("CommandManager", () => {
 
     it("should delete the selected server after confirming", async () => {
       const editorSettings = makeSettingsStub({
-        getLlamaServers: vi.fn(async () => [
+        getKrasichkiServers: vi.fn(async () => [
           { url: "http://seed:1" },
           { url: "http://doomed:2" },
         ]),
@@ -558,19 +558,19 @@ describe("CommandManager", () => {
       // Esc keeps the server
       editor.handleInput(ESC);
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(editorSettings.setLlamaSettings).not.toHaveBeenCalled();
+      expect(editorSettings.setKrasichkiSettings).not.toHaveBeenCalled();
 
       // Re-open and confirm the default "Delete" selection
       editor.handleInput("d");
       editor.handleInput(ENTER);
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(editorSettings.setLlamaSettings).toHaveBeenCalledWith({
+      expect(editorSettings.setKrasichkiSettings).toHaveBeenCalledWith({
         servers: [{ url: "http://seed:1" }],
       });
     });
   });
 
-  describe("/models overrides editor", () => {
+  describe("/krasichki overrides editor", () => {
     const ESC = "\x1b";
     const ENTER = "\r";
 
@@ -610,14 +610,14 @@ describe("CommandManager", () => {
 
       expect(ctx.ui.custom).not.toHaveBeenCalled();
       expect(ctx.ui.notify).toHaveBeenCalledWith(
-        "[pi-llama-cpp]\n/models overrides requires an interactive session (TUI)",
+        "[pi-krasichki]\n/krasichki overrides requires an interactive session (TUI)",
         "warning",
       );
     });
 
     it("should open the overrides list seeded with server overrides", async () => {
       const editorSettings = makeSettingsStub({
-        getLlamaServers: vi.fn(async () => [
+        getKrasichkiServers: vi.fn(async () => [
           {
             url: "http://seed:1",
             overrides: { "model-a": { cost: { input: 0.1 } } },
@@ -656,7 +656,7 @@ describe("CommandManager", () => {
     });
   });
 
-  describe("/models interactive menu", () => {
+  describe("/krasichki interactive menu", () => {
     const CHOICE = "model-a   [Server: http://127.0.0.1:9931]";
 
     /**
@@ -784,7 +784,7 @@ describe("CommandManager", () => {
       expect(ctx.ui.notify).not.toHaveBeenCalled();
     });
 
-    it("should pick up servers added via the editor on the next /models scan", async () => {
+    it("should pick up servers added via the editor on the next /krasichki scan", async () => {
       const { commandManager, settingsStub, seededModels } =
         createCommandManager([createMockModel("model-a")]);
 

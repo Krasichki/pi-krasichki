@@ -1,4 +1,4 @@
-import type { LlamaSettings } from "../../interfaces/settings";
+import type { KrasichkiSettings } from "../../interfaces/settings";
 import { SettingsItem, type ValidationResult } from "../base";
 
 export class ShowServerModesSettingsItem extends SettingsItem<boolean> {
@@ -11,13 +11,13 @@ export class ShowServerModesSettingsItem extends SettingsItem<boolean> {
     return false;
   }
 
-  format(config: LlamaSettings): string {
+  format(config: KrasichkiSettings): string {
     return (config[this.id] ?? ShowServerModesSettingsItem.defaultValue)
       ? "on"
       : "off";
   }
 
-  setConfig(_config: LlamaSettings, value: string): ValidationResult {
+  setConfig(_config: KrasichkiSettings, value: string): ValidationResult {
     return {
       valid: true,
       config: { showServerModes: value === "on" },
