@@ -115,7 +115,8 @@ export class SettingsReader implements ServerSettingsResolver {
   }
 
   /**
-   * Builds the platform server entry from `krasichkiSettings.url`.
+   * Builds the platform server entry from `KRASICHKI_URL` or
+   * `krasichkiSettings.url` (env first, like the plain-server URLs).
    *
    * Absent (or invalid) URL means no platform: the extension behaves as a
    * plain llama.cpp client, which is what every configuration without the
@@ -124,7 +125,7 @@ export class SettingsReader implements ServerSettingsResolver {
   private resolvePlatformConfig(
     settings: KrasichkiSettings,
   ): ServerOptions | undefined {
-    const rawUrl = settings.url;
+    const rawUrl = process.env.KRASICHKI_URL || settings.url;
     if (typeof rawUrl !== "string" || rawUrl.trim().length === 0)
       return undefined;
 

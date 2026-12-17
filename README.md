@@ -165,9 +165,10 @@ pi install /a/pi-krasichki
 }
 ```
 
-Ключ берётся из `krasichkiSettings.key` (`$KRASICHKI_KEY`, `!команда`
-или литерал), затем из переменной окружения `KRASICHKI_KEY`, затем из
-`auth.json` под именем провайдера `krasichki`. В `settings.json` ключ
+Адрес берётся из переменной окружения `KRASICHKI_URL`, если она задана,
+иначе из `krasichkiSettings.url`. Ключ — из `krasichkiSettings.key`
+(`$VAR`, `!команда` или литерал), затем из переменной окружения
+`KRASICHKI_KEY`, затем из `auth.json` под именем провайдера `krasichki`. В `settings.json` ключ
 лучше не хранить: положите его в `auth.json` (файл 0600, как это делает
 `/login`) или в переменную окружения.
 

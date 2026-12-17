@@ -1039,6 +1039,7 @@ describe("platform (krasichki.ru) resolution", () => {
     if (savedPlatformKey !== undefined)
       process.env.KRASICHKI_KEY = savedPlatformKey;
     else delete process.env.KRASICHKI_KEY;
+    delete process.env.KRASICHKI_URL;
   });
 
   beforeEach(() => {
@@ -1097,6 +1098,18 @@ describe("platform (krasichki.ru) resolution", () => {
       "http://127.0.0.1:8080",
     ]);
     expect(configs[1].kind).toBeUndefined();
+  });
+
+  it("takes the platform URL from KRASICHKI_URL when it is set", async () => {
+    process.env.KRASICHKI_URL = "https://staging.krasichki.ru";
+    mockGetProjectSettings.mockReturnValue({
+      krasichkiSettings: { url: "https://krasichki.ru", key: "kk_literal" },
+    });
+
+    const [platform] = await manager.resolveServerConfigs();
+    delete process.env.KRASICHKI_URL;
+
+    expect(platform.baseUrl).toBe("https://staging.krasichki.ru");
   });
 
   it("leaves the extension untouched when url is absent", async () => {
