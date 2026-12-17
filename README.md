@@ -1,159 +1,192 @@
-# pi-llama-cpp
+# pi-krasichki
 
-A [Pi Coding Agent](https://pi.dev/) extension that connects to multiple [llama.cpp servers](https://github.com/ggml-org/llama.cpp) — router, single, legacy, llama-swap, or unrecognized OpenAI-compatible servers (generic mode) — and manages their models directly from Pi.
+Расширение [Pi Coding Agent](https://pi.dev/) для управления моделями на
+серверах **Красичек** ([krasichki.ru](https://krasichki.ru)).
 
-## Features
+> **Статус: переименование выполнено, интеграция с площадкой — в плане.**
+> Сейчас расширение работает с обычными llama.cpp-серверами точно так же,
+> как оригинал, но под своими именами: `krasichkiSettings`, провайдер
+> `krasichki`, команда `/krasichki`, переменные `KRASICHKI_SERVER_URL` /
+> `KRASICHKI_SERVER_API_KEY`. Автообнаружение нод и загрузка моделей через
+> `krasichki.ru` ещё не реализованы — план в
+> [`krasichki-cli/docs/plans`](https://github.com/Krasichki/krasichki-cli/tree/main/docs/plans).
 
-- **Auto-detect models** — discovers all models across all connected servers
-- **Multiple server support** — connect to multiple llama.cpp servers simultaneously via `llamaSettings.servers` or semicolon-separated URLs
-- **Live status indicators** — see which models are loaded, loading, failed, sleeping, unloaded, or unmanaged with color-coded icons
-- **Load / unload / switch** — manage models directly from the Pi command palette
-- **Server mode support** — works with router, single, legacy, and llama-swap server configurations, and degrades gracefully for unrecognized servers
-- **Image capabilities detection** — detects multimodal models automatically
-- **Flexible configuration** — via `llamaSettings`, environment variable, or legacy `llamaServerUrl`
-- **Auth support** — login into servers secured with an API key
-- **Custom headers** — send per-server HTTP headers for reverse proxies or access gateways
-- **Llama-swap support** — auto-detects and provides integration with [llama-swap](https://github.com/mostlygeek/llama-swap) gateways
-- **Thinking budget support** — configurable token budgets for model reasoning/thinking, mapped to Pi's thinking levels
-- **Reasoning effort** — maps Pi's thinking levels to llama.cpp's effort levels so the chat template adjusts reasoning depth
-- **Real-time progress tracking** — live loading progress via SSE (falls back to polling)
+Форк [`pi-llama-cpp`](https://github.com/gsanhueza/pi-llama-cpp) 0.25.0
+(автор оригинала — Gabriel Sanhueza, лицензия MIT). Происхождение и
+перечень изменений — [`NOTICE.md`](NOTICE.md) и [`docs/rename.md`](docs/rename.md).
 
-## Installation
+## Что умеет
 
-This package is a Pi extension. Install the release version with
+- **Автоопределение моделей** — находит все модели на всех подключённых
+  серверах.
+- **Несколько серверов сразу** — `krasichkiSettings.servers` или
+  перечисление адресов через `;` в `KRASICHKI_SERVER_URL`.
+- **Живые индикаторы статуса** — загружена, загружается, ошибка, спит,
+  выгружена, не управляется.
+- **Загрузка / выгрузка / переключение** — прямо из палитры команд Pi.
+- **Режимы сервера** — router, single, legacy, llama-swap и «неизвестный»
+  OpenAI-совместимый сервер (generic).
+- **Определение мультимодальности** — по `input_modalities`.
+- **Гибкая настройка** — `krasichkiSettings`, переменные окружения,
+  legacy-ключ `krasichkiServerUrl`.
+- **Авторизация** — ключ API на сервер.
+- **Свои заголовки** — на сервер, для обратных прокси и шлюзов.
+- **Поддержка llama-swap** — включая peer-модели.
+- **Бюджеты размышлений** — токены на уровень thinking в Pi.
+- **Уровни reasoning effort** — уровни Pi передаются llama.cpp как есть.
+- **Прогресс загрузки в реальном времени** — SSE с откатом на опрос.
+
+## Установка
+
+Это пакет-расширение Pi. Установить можно так:
 
 ```bash
-pi install npm:pi-llama-cpp
+pi install npm:@krasichka/pi-krasichki
 ```
 
-or the development version with
+или из git:
 
 ```bash
-pi install https://github.com/gsanhueza/pi-llama-cpp
+pi install git:github.com/Krasichki/pi-krasichki
 ```
 
-## Status Indicators
+Для разработки — локальным путём:
 
-| Icon | Status    | Description                                                 |
-| ---- | --------- | ----------------------------------------------------------- |
-| 🟢   | Loaded    | Model is active and ready to use                            |
-| 🟡   | Loading   | Model is currently being loaded                             |
-| 🔴   | Failed    | Model failed to load                                        |
-| 🔵   | Sleeping  | Model is available, but inactive                            |
-| ⚪   | Unloaded  | Model is not loaded on the server                           |
-| 🟣   | Unmanaged | Model is remote peer (llama-swap) or on an unmanaged server |
+```bash
+pi install /a/pi-krasichki
+```
 
-> **Note**: The `Sleeping` status only shows when you start your server with `llama-server --sleep-idle-seconds <n> ...`.
-> This is a **llama.cpp server flag** that tells the server to put idle models to sleep after `n` seconds.
-> The model awakens automatically when you send a message.
+Пакет **не конфликтует** с оригинальным `pi-llama-cpp`: у них разные имена
+пакетов, ключи настроек, префиксы провайдеров, команды и переменные
+окружения. Оба можно держать установленными одновременно.
 
-## Server Health Indicators
+## Индикаторы статуса модели
 
-When browsing servers via `/models servers`, each server URL is prefixed with a health indicator:
+| Значок | Статус | Значение |
+| --- | --- | --- |
+| 🟢 | Loaded | модель активна и готова к работе |
+| 🟡 | Loading | модель загружается |
+| 🔴 | Failed | загрузка модели не удалась |
+| 🔵 | Sleeping | модель доступна, но неактивна |
+| ⚪ | Unloaded | модель не загружена на сервере |
+| 🟣 | Unmanaged | удалённая peer-модель (llama-swap) или сервер без управления |
 
-| Icon | Status       | Description                                   |
-| ---- | ------------ | --------------------------------------------- |
-| 🟢   | Healthy      | Server responded successfully to health check |
-| 🟡   | Timeout      | Server health check timed out                 |
-| 🔴   | Unreachable  | Server could not be reached                   |
-| ⛔   | Unauthorized | Server requires an API key                    |
+> Статус `Sleeping` появляется, только если сервер запущен с
+> `llama-server --sleep-idle-seconds <n>`. Модель просыпается сама при
+> первом сообщении.
 
-When a server is slow or unreachable it's skipped at startup with a warning; run `/models` to retry without timeout. `/models` also shows an error notification for unreachable servers while healthy ones keep showing their models.
+## Индикаторы здоровья сервера
 
-> **Note:** You can run your server with API authentication with `llama-server --api-key <your key> ...`.
+В `/krasichki servers` перед адресом сервера стоит индикатор:
 
-## Server Modes
+| Значок | Статус | Значение |
+| --- | --- | --- |
+| 🟢 | Healthy | сервер ответил на проверку |
+| 🟡 | Timeout | проверка не уложилась в таймаут |
+| 🔴 | Unreachable | сервер недостижим |
+| ⛔ | Unauthorized | сервер требует ключ API |
 
-The extension supports the following server configurations. It auto-detects the mode from the server's response.
+Медленный или недостижимый сервер при старте пропускается с
+предупреждением; `/krasichki` повторяет попытку без таймаута.
 
-### Router mode
+> Сервер с авторизацией запускается как `llama-server --api-key <ключ>`.
 
-Use this when your server runs multiple models via `--models-preset`. This is the default and most feature-rich mode.
+## Режимы сервера
 
-- **Setup:** `llama-server --models-preset path/to/presets.ini ...`
-- **Context size:** When loaded, reads `meta.n_ctx` from `/v1/models`; when not loaded, reads `--ctx-size` and/or `--fit-ctx` from server arguments (or presets.ini)
-- **Features:** Full model lifecycle management — load, unload, switch
-- **`/models unload`:** Supported — unloads all loaded models of this server
+Режим определяется автоматически по ответу сервера.
 
-### Single mode
+### Router
 
-Use this when your server runs a single model via `--model`.
+Несколько моделей через `--models-preset`. Самый полнофункциональный режим.
 
-- **Setup:** `llama-server --model path/to/model.gguf ...`
-- **Context size:** Reads `meta.n_ctx` from `/v1/models`
-- **Features:** Load and switch only — unload is not available (only one model on the server)
-- **`/models unload`:** No-op — this server loaded its model at startup and can only release it by stopping the process, so the command skips it
+- **Запуск:** `llama-server --models-preset path/to/presets.ini …`
+- **Контекст:** когда модель загружена — `meta.n_ctx` из `/v1/models`;
+  когда нет — `--ctx-size` и/или `--fit-ctx` из аргументов сервера.
+- **Возможности:** полное управление жизненным циклом — загрузка,
+  выгрузка, переключение.
 
-### Legacy mode
+### Single
 
-Use this for servers similar to [ik_llama.cpp](https://github.com/ikawrakow/ik_llama.cpp). The extension auto-detects and handles it transparently.
+Одна модель через `--model`.
 
-- **Setup:** `llama-server --model path/to/model.gguf ...`
-- **Context size**: Reads `max_model_len` from `/v1/models`, falling back to `n_ctx` from `/props`
-- **Features:** Load and switch only — unload is not available (only one model on the server)
-- **`/models unload`:** No-op — same as single mode: the model is loaded by the server process and cannot be unloaded
+- **Запуск:** `llama-server --model path/to/model.gguf …`
+- **Контекст:** `meta.n_ctx` из `/v1/models`.
+- **Выгрузка:** не поддерживается — модель поднята процессом сервера и
+  освобождается только его остановкой. `/krasichki unload` её пропускает.
 
-### Llama-swap mode
+### Legacy
 
-Use this when pointing at a running [llama-swap](https://github.com/mostlygeek/llama-swap) instance instead of a raw llama.cpp server. The extension auto-detects this mode via the `src` field in the server props response.
+Серверы вроде [ik_llama.cpp](https://github.com/ikawrakow/ik_llama.cpp).
 
-- **Setup:** `llama-swap -config path/to/llama-swap.yaml --listen <host>:<port> ...`
-- **Context size:** Reads `meta.n_ctx` from the llama-swap server via `/v1/models`. Falls back to the override or the default (128,000 tokens) for peer models, since llama-swap does not expose peer model metadata. Add a `contextSize` override if you need a specific value.
-- **Features:** Load/unload for local models, switch for peer models
-- **`/models unload`:** Unloads all local models; peer models are skipped
-- **Peer models:** Remote models from other llama-swap instances or bare llama.cpp servers. They show with a 🟣 (unmanaged) status and only support **Switch** (no load/unload), since llama-swap does not manage their lifecycle and does not expose a way to control it.
-- **Thinking levels:** Reads `reasoning_effort_levels` from the model's `metadata` block in llama-swap's `config.yaml` (forwarded as `meta.llamaswap.reasoning_effort_levels` in `/v1/models`). Declared levels are mapped to Pi's thinking levels; absent or empty means all levels are offered. Reading it never triggers a model load.
-- **Reasoning flag:** Reads `supports_reasoning` from the same metadata block to decide whether the model reasons (defaults to `true`). When `false`, Pi hides the thinking controls and the extension strips thinking from requests. The `reasoning` override still wins when set.
+- **Контекст:** `max_model_len` из `/v1/models`, затем `n_ctx` из `/props`.
+- **Выгрузка:** не поддерживается, как и в single.
 
-### Generic mode
+### Llama-swap
 
-Fallback for servers the extension can't classify — anything that answers `/v1/models` but doesn't expose llama.cpp's `/props` endpoints (e.g. other OpenAI-compatible gateways or proxies). Auto-detected when `/props` is missing, unparseable, or carries no recognizable llama.cpp/llama-swap shape.
+Шлюз [llama-swap](https://github.com/mostlygeek/llama-swap). Определяется по
+полю `src` в ответе `/props`.
 
-- **Setup:** Point the extension at the server — no llama.cpp flags required
-- **Context size:** Reads `meta.n_ctx` from `/v1/models` when available, otherwise the override or the default
-- **Features:** Switch only — the model lifecycle is unknown, so every model shows a 🟣 (unmanaged) status and load/unload are never attempted
-- **Capabilities / thinking levels:** Read from `/v1/models` when available; thinking levels fall back to all options
+- **Контекст:** `meta.n_ctx` из `/v1/models`; для peer-моделей — оверрайд
+  или 128 000 токенов.
+- **Выгрузка:** выгружаются локальные модели; peer-модели пропускаются.
+- **Peer-модели** — удалённые, llama-swap не управляет ими: статус 🟣,
+  доступно только переключение.
+- **Уровни thinking** — из `metadata.reasoning_effort_levels` в
+  `config.yaml` (приходит как `meta.llamaswap.reasoning_effort_levels`).
+  Чтение никогда не поднимает модель.
+- **Признак размышлений** — `metadata.supports_reasoning` (по умолчанию
+  `true`). При `false` Pi прячет управление thinking, а расширение
+  вырезает thinking из запросов.
 
-## Configuration
+### Generic
 
-The extension resolves the llama.cpp server configuration using the following priority order:
+Запасной режим для серверов, которые отвечают на `/v1/models`, но не
+отдают `/props`: другие OpenAI-совместимые шлюзы и прокси.
 
-1. **Environment variable** — `LLAMA_SERVER_URL`
-2. **`llamaSettings`** — Main configuration format in `.pi/settings.json` (project) or `~/.pi/agent/settings.json` (global)
-3. **`llamaServerUrl`** — Legacy format in `.pi/settings.json` (project) or `~/.pi/agent/settings.json` (global)
-4. **Default** — `http://127.0.0.1:9931`
+- **Возможности:** только переключение; статус 🟣, загрузка и выгрузка не
+  выполняются.
+- **Контекст:** `meta.n_ctx` из `/v1/models`, иначе оверрайд или дефолт.
 
-### Server configuration
+## Настройка
 
-The recommended way to configure the extension is using the `llamaSettings` key. This provides a structured way to define multiple servers with custom names and IDs, plus additional behavior options.
+Приоритет источников конфигурации:
 
-Add this to your `.pi/settings.json` (project) or `~/.pi/agent/settings.json` (global):
+1. **Переменная окружения** — `KRASICHKI_SERVER_URL`
+2. **`krasichkiSettings`** — в `.pi/settings.json` (проект) или
+   `~/.pi/agent/settings.json` (глобально)
+3. **`krasichkiServerUrl`** — legacy-ключ там же
+4. **По умолчанию** — `http://127.0.0.1:9931`
 
-#### Minimal configuration
+> Имена `KRASICHKI_URL` и `KRASICHKI_KEY` **зарезервированы** под адрес и
+> ключ площадки `krasichki.ru` и в коде сейчас не используются. Для
+> обычных llama.cpp-серверов — `KRASICHKI_SERVER_URL` и
+> `KRASICHKI_SERVER_API_KEY` (см. [`docs/rename.md`](docs/rename.md)).
+
+### Минимальная конфигурация
 
 ```json
 {
-  "llamaSettings": {
+  "krasichkiSettings": {
     "servers": [{ "url": "http://127.0.0.1:9931" }]
   }
 }
 ```
 
-#### Full configuration
+### Полная конфигурация
 
 ```json
 {
-  "llamaSettings": {
+  "krasichkiSettings": {
     "servers": [
       {
         "url": "http://127.0.0.1:9931",
         "id": "local",
-        "name": "Local Server",
+        "name": "Локальный сервер",
         "overrides": {}
       },
       {
         "url": "http://10.0.0.5:9931",
-        "name": "Remote Server",
+        "name": "Удалённый сервер",
         "headers": {
           "X-Forwarded-Api-Key": "$FORWARD_API_KEY",
           "X-Access-Token": "static-token-value",
@@ -174,216 +207,160 @@ Add this to your `.pi/settings.json` (project) or `~/.pi/agent/settings.json` (g
 }
 ```
 
-With this config, the servers will appear in Pi as **Llama.cpp (Local Server)** and **Llama.cpp (Remote Server)**.
+Серверы появятся в Pi как **Krasichki (Локальный сервер)** и
+**Krasichki (Удалённый сервер)**.
 
-#### Server Options
+### Параметры сервера
 
-| Option    | Type     | Required | Description                                                                        |
-| --------- | -------- | -------- | ---------------------------------------------------------------------------------- |
-| `url`     | string   | Yes      | The URL of the llama.cpp server                                                    |
-| `id`      | string   | No       | Custom provider ID (used for API key auth). Defaults to `llama-server=<url>`       |
-| `name`    | string   | No       | Display name for the server in the UI (shown as `Llama.cpp (<name>)`)              |
-| `headers` | object   | No       | Extra HTTP headers sent with every request (see [Custom headers](#custom-headers)) |
-| `models`  | string[] | No       | Which models to expose (see [Model filter](#model-filter))                         |
+| Параметр | Тип | Обязателен | Значение |
+| --- | --- | --- | --- |
+| `url` | string | да | адрес сервера (без `/v1`) |
+| `id` | string | нет | свой ID провайдера (для ключа API). По умолчанию `krasichki=<url>` |
+| `name` | string | нет | отображаемое имя (показывается как `Krasichki (<name>)`) |
+| `headers` | object | нет | дополнительные HTTP-заголовки |
+| `models` | string[] | нет | какие модели показывать Pi |
+| `overrides` | object | нет | переопределения параметров моделей |
 
-> **Note:** If you set a custom `id`, you can use it in `~/.pi/agent/auth.json`. The extension will also fall back to the URL-based ID if no key is found for the custom `id`.
+> Если задан свой `id`, его можно использовать в `~/.pi/agent/auth.json`.
+> Расширение также откатится на ID от адреса, если для `id` ключа нет.
 
-#### Model filter
+### Фильтр моделей
 
-Each server accepts an optional `models` array controlling which of the
-server's reported models Pi sees — mirroring pi's `defaultTools` semantics
-(without `+name`, since a model can't be added if the server doesn't report
-it):
+Массив `models` управляет тем, какие из сообщённых сервером моделей видит
+Pi (по аналогии с `defaultTools`, но без `+name` — модель нельзя добавить,
+если сервер её не сообщает):
 
 ```json
-{
-  "url": "http://127.0.0.1:9931",
-  "models": ["llama-3-8b", "-qwen2"]
-}
+{ "url": "http://127.0.0.1:9931", "models": ["llama-3-8b", "-qwen2"] }
 ```
 
-| Setting         | Result                                                                      |
-| --------------- | --------------------------------------------------------------------------- |
-| absent          | all reported models                                                         |
-| `[]`            | zero models                                                                 |
-| `["m1", "m2"]`  | only `m1` and `m2` (allowlist)                                              |
-| `["-m1"]`       | all reported models except `m1` (blocklist)                                 |
-| `["m1", "-m2"]` | only `m1` — plain entries replace the reported list, then `-` entries apply |
+| Значение | Результат |
+| --- | --- |
+| отсутствует | все сообщённые модели |
+| `[]` | ни одной модели |
+| `["m1", "m2"]` | только `m1` и `m2` (allowlist) |
+| `["-m1"]` | все, кроме `m1` (blocklist) |
+| `["m1", "-m2"]` | только `m1` — обычные записи заменяют список, затем применяются `-` |
 
-Matching is by exact model ID (including quantization suffixes) each time the
-server's models are scanned. Entries matching nothing are dropped with a
-warning (shown at startup); a malformed entry (`+name`, non-string) makes the
-whole array ignored — all reported models kept — also with a warning. A fully
-unmatched allowlist keeps zero models, not all. Filtering applies at model
-registration, so filtered-out models are hidden from `/models` and Pi's model
-picker automatically.
+Сопоставление — по точному ID модели. Записи, не совпавшие ни с чем,
+отбрасываются с предупреждением; некорректная запись (`+name`, не строка)
+отключает весь фильтр — с предупреждением. Полностью несовпавший allowlist
+даёт ноль моделей, а не все.
 
-The filter can also be edited in-session: run `/models servers`, select a
-server, and open its **Models filter** row. Entries are added (press **a**,
-enter one name — plain or `-name`) and deleted (press **d**) one at a time;
-removing the last entry clears the filter entirely (all models shown again).
+Фильтр редактируется в сессии: `/krasichki servers` → сервер → строка
+**Models filter**. Добавление — `a`, удаление — `d`. Удаление последней
+записи очищает фильтр.
 
-#### Settings Options
+### Скалярные настройки
 
-| Option               | Type    | Default | Description                                                   |
-| -------------------- | ------- | ------- | ------------------------------------------------------------- |
-| `reactToModelSelect` | boolean | `true`  | Load the model when you switch via Pi's model picker.         |
-| `autoloadOnMessage`  | boolean | `true`  | Automatically load an unloaded model before sending a message |
-| `sortBy`             | string  | `"asc"` | Sort order for models (see below)                             |
-| `pollingInterval`    | number  | `500`   | Time (ms) between status checks during model load/unload      |
-| `pollingTimeout`     | number  | `60000` | Max time (ms) to wait for model loading before giving up      |
-| `serverTimeout`      | number  | `1000`  | Timeout (ms) for server health checks and SSE probes          |
-| `showServerUrls`     | boolean | `true`  | Show `[Server: <url>]` suffix in the /models model list       |
-| `showServerModes`    | boolean | `false` | Show the server type, e.g. `(router)`, after the URL          |
-| `enableSSE`          | boolean | `true`  | Use SSE for model loading progress (falls back to polling)    |
+| Настройка | Тип | По умолчанию | Значение |
+| --- | --- | --- | --- |
+| `reactToModelSelect` | boolean | `true` | загружать модель при выборе в списке Pi |
+| `autoloadOnMessage` | boolean | `true` | загружать выгруженную модель перед сообщением |
+| `sortBy` | string | `"asc"` | порядок моделей |
+| `pollingInterval` | number | `500` | мс между проверками статуса |
+| `pollingTimeout` | number | `60000` | мс ожидания загрузки |
+| `serverTimeout` | number | `1000` | мс на проверку здоровья и пробу SSE |
+| `showServerUrls` | boolean | `true` | суффикс `[Server: <url>]` в списке |
+| `showServerModes` | boolean | `false` | режим сервера после адреса |
+| `enableSSE` | boolean | `true` | SSE для прогресса загрузки |
 
-> **Note:** `serverTimeout` controls individual HTTP request timeouts (health checks, SSE probe). `pollingTimeout` controls the total wait time for a model to finish loading. Increase `serverTimeout` for slow/high-latency servers, and `pollingTimeout` for large models or slow hardware.
+> `serverTimeout` — таймаут отдельного HTTP-запроса; `pollingTimeout` —
+> общее ожидание загрузки модели. Для медленных серверов увеличивайте
+> `serverTimeout`, для больших моделей — `pollingTimeout`.
 
-#### In-session settings menu
+### Меню настроек в сессии
 
-Run `/models settings` to edit the scalar settings above without hand-editing JSON. Changes are written to the **project** `.pi/settings.json` if it exists, otherwise to **global** `~/.pi/agent/settings.json`. Boolean and sort changes apply immediately; timeout changes apply on the next model load. The `servers` list is edited with `/models servers` (see below), and per-server model overrides with `/models overrides` (see [Model Overrides](#model-overrides)). Press **r** on any setting to reset it to its default value.
+`/krasichki settings` редактирует скалярные настройки без правки JSON.
+Изменения пишутся в **проектный** `.pi/settings.json`, если он есть,
+иначе в глобальный `~/.pi/agent/settings.json`. Логические настройки и
+`sortBy` применяются сразу; таймауты — со следующей загрузки модели.
+`r` на настройке сбрасывает её к значению по умолчанию.
 
-#### Server list editor
+### Редактор списка серверов
 
-Run `/models servers` to add, edit or remove entries of `llamaSettings.servers`
-without hand-editing JSON. Each server URL is prefixed with a status indicator
-(🟢 healthy, 🟡 timeout, 🔴 unreachable, ⛔ unauthorized) that reflects the
-result of a health check and an auth probe against the server. Each change is
-written immediately to the **project** `.pi/settings.json` if it exists,
-otherwise to **global** `~/.pi/agent/settings.json`.
+`/krasichki servers` добавляет, меняет и удаляет записи
+`krasichkiSettings.servers` без правки JSON. Перед каждым адресом —
+индикатор здоровья. Изменения применяются сразу после закрытия редактора:
+новые серверы регистрируют провайдеры, удалённые уходят из реестра Pi,
+изменённые перерегистрируются. Перезапуск или `/krasichki` не нужны.
 
-Changes take effect immediately after closing the editor: new servers
-register their providers, removed ones leave pi's registry right away,
-and edited ones are re-registered with the fresh config — no restart or
-`/models` needed.
+Ограничение: модель, которая уже загружается в фоне на удалённом или
+изменённом сервере, догрузится, но уведомления о прогрессе прекратятся.
 
-Limitation: a model already loading in the background on a removed or
-edited server finishes loading, but its progress notifications stop;
-re-select it from the (new) provider afterwards.
-
-#### Environment variable
-
-For a quick setup, you can use the `LLAMA_SERVER_URL` environment variable instead of the JSON config:
+### Переменная окружения
 
 ```bash
-export LLAMA_SERVER_URL="http://127.0.0.1:9931"
+export KRASICHKI_SERVER_URL="http://127.0.0.1:9931"
 ```
 
-This is equivalent to defining a single server in `llamaSettings.servers` with just a URL.
-
-If the server requires authentication, also set `LLAMA_SERVER_API_KEY` to bypass the credential store.
+Эквивалентно одной записи в `krasichkiSettings.servers` только с адресом.
+Несколько адресов — через `;`:
 
 ```bash
-export LLAMA_SERVER_API_KEY="sk-your-api-key"
+KRASICHKI_SERVER_URL="http://127.0.0.1:9931;http://10.0.0.5:9931"
 ```
 
-### Legacy configuration
-
-For a simpler setup, you can use the legacy `llamaServerUrl` key:
-
-```json
-{
-  "llamaServerUrl": "http://127.0.0.1:9931"
-}
-```
-
-This is equivalent to defining a single server in `llamaSettings.servers` with just a URL.
-
-### Multiple servers
-
-To connect to multiple llama.cpp servers simultaneously:
-
-**Using `llamaSettings` (recommended):**
-
-```json
-{
-  "llamaSettings": {
-    "servers": [
-      { "url": "http://127.0.0.1:9931" },
-      { "url": "http://127.0.0.1:8081" },
-      { "url": "http://10.0.0.5:9931" }
-    ]
-  }
-}
-```
-
-**Using the environment variable:**
+Если сервер требует авторизации:
 
 ```bash
-LLAMA_SERVER_URL="http://127.0.0.1:9931;http://127.0.0.1:8081;http://10.0.0.5:9931"
+export KRASICHKI_SERVER_API_KEY="sk-your-api-key"
 ```
 
-Each server gets its own provider (e.g., **Llama.cpp (http://127.0.0.1:9931)**) and its own set of models. The `/models` command lists all models from all servers, labeled with their server URL.
+### Ключ API
 
-### API Key
+Если сервер защищён ключом, выполните `/login` в Pi, выберите «API key» и
+провайдера, соответствующего серверу.
 
-If your llama.cpp server requires authentication, use `/login` in Pi, select the "API key" option, and choose the provider from the list that correlates with the server needing the API key.
+> Это ключ самого `llama-server --api-key`. Если ключ требует обратный
+> прокси или шлюз перед сервером — см. «Свои заголовки».
 
-> **Note:** This is for llama-server's own `--api-key`. If a reverse proxy or access gateway in front of the server needs credentials, see [Custom headers](#custom-headers).
-
-Alternatively, configure the API key in `~/.pi/agent/auth.json`:
-Use the provider ID `llama-server=<url>` (or your custom `id` if you set one in `llamaSettings.servers`).
-
-The `key` field supports several formats:
-
-| Format            | Example                                      | Description                                |
-| ----------------- | -------------------------------------------- | ------------------------------------------ |
-| **Literal**       | `"sk-abc123"`                                | API key stored directly                    |
-| **Env ref**       | `"$OPENAI_API_KEY"` or `"${OPENAI_API_KEY}"` | Resolved from `process.env` or `env` field |
-| **Shell command** | `"!cat ~/.secrets/llama-key"`                | Stdout of the command is used              |
-| **Escape**        | `"$$literal"`                                | `$$` → literal `$`, `$!` → literal `!`     |
+Либо пропишите ключ в `~/.pi/agent/auth.json` под ID провайдера
+`krasichki=<url>` (или под своим `id`):
 
 ```json
 {
-  "llama-server=http://127.0.0.1:9931": {
-    "type": "api_key",
-    "key": "sk-abc123"
-  },
-  "llama-server=https://some-url-for-llama-cpp": {
-    "type": "api_key",
-    "key": "$LLAMA_API_KEY"
-  },
-  "llama-server=https://secure-server": {
-    "type": "api_key",
-    "key": "!cat ~/.secrets/llama-key"
-  },
-  "llama-server=https://braced-ref": {
-    "type": "api_key",
-    "key": "${API_KEY}"
-  }
+  "krasichki=http://127.0.0.1:9931": { "type": "api_key", "key": "sk-abc123" },
+  "krasichki=https://some-url": { "type": "api_key", "key": "$LLAMA_API_KEY" },
+  "krasichki=https://secure-server": { "type": "api_key", "key": "!cat ~/.secrets/key" }
 }
 ```
 
-For env ref formats, you can also store the variable value alongside the key using the `env` field:
+Форматы значения `key`:
+
+| Формат | Пример | Значение |
+| --- | --- | --- |
+| литерал | `"sk-abc123"` | ключ как есть |
+| переменная | `"$OPENAI_API_KEY"`, `"${OPENAI_API_KEY}"` | из `process.env` или поля `env` |
+| команда | `"!cat ~/.secrets/key"` | stdout команды |
+| экранирование | `"$$literal"` | `$$` → `$`, `$!` → `!` |
+
+Для переменных можно положить значение рядом, в поле `env` записи:
 
 ```json
 {
-  "llama-server=http://127.0.0.1:9931": {
+  "krasichki=http://127.0.0.1:9931": {
     "type": "api_key",
     "key": "$MY_KEY",
-    "env": {
-      "MY_KEY": "sk-abc123"
-    }
+    "env": { "MY_KEY": "sk-abc123" }
   }
 }
 ```
 
-### Custom headers
+### Свои заголовки
 
-If your llama.cpp server sits behind a reverse proxy or access gateway, that proxy may require credentials in HTTP headers before a request reaches the server. Add them as `headers` on the server entry:
-
-Reference a variable instead of writing the secret in the settings file:
+Если перед сервером стоит обратный прокси или шлюз со своими
+требованиями, добавьте `headers` в запись сервера:
 
 ```json
 {
-  "llamaSettings": {
+  "krasichkiSettings": {
     "servers": [
       {
         "url": "https://llama.example.com",
         "headers": {
           "X-Forwarded-Api-Key": "$FORWARD_API_KEY",
-          "X-Access-Token": "static-token-value",
-          "X-Secret": "!cat ~/.secrets/gateway-secret"
+          "X-Access-Token": "static-token-value"
         }
       }
     ]
@@ -391,124 +368,137 @@ Reference a variable instead of writing the secret in the settings file:
 }
 ```
 
-Then the extension picks it up using `process.env`.
+Значения — в тех же форматах, что и `key`. Заголовки **имеют приоритет**
+над теми, что ставит само расширение, включая `Authorization`.
 
-You can also store a variable in `~/.pi/agent/auth.json` (the same place as an API key) using the credential's `env` object:
+## Использование
 
-```json
-{
-  "llama-server=https://llama.example.com": {
-    "type": "api_key",
-    "key": "none",
-    "env": { "FORWARD_API_KEY": "<your key>" }
-  }
-}
-```
+### Команды
 
-> **Note:** Environment variable values are resolved as-is. String interpolation is not supported.
+| Команда | Что делает |
+| --- | --- |
+| `/krasichki` | список моделей с живым статусом; выбор — загрузить, переключить, выгрузить |
+| `/krasichki info` | подробности по всем моделям сразу |
+| `/krasichki unload` | выгрузить все загруженные модели (single/legacy пропускаются) |
+| `/krasichki reload` | перезагрузить загруженные и спящие (unload → load) |
+| `/krasichki rush` | принудительно завершить размышление у активной генерации |
+| `/krasichki settings` | меню скалярных настроек `krasichkiSettings` |
+| `/krasichki servers` | TUI-редактор адресов серверов |
+| `/krasichki overrides` | TUI-редактор переопределений моделей |
 
-## Usage
+### Сортировка моделей
 
-### Commands
+| Значение `sortBy` | Порядок |
+| --- | --- |
+| `"asc"` | по ID по возрастанию (по умолчанию) |
+| `"desc"` | по ID по убыванию |
+| `"asc-name"` | по имени по возрастанию (ID — разрешение ничьих) |
+| `"desc-name"` | по имени по убыванию |
+| `"api"` | без сортировки — как вернул `/v1/models` |
 
-| Command             | Description                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `/models`           | Browse your models with live status. Select a model to load, switch, or unload it.        |
-| `/models info`      | Show detailed information for all available models at once.                               |
-| `/models unload`    | Unload all loaded models. Single/legacy servers are skipped.                              |
-| `/models reload`    | Reload all loaded and sleeping models (unload → load). Single/legacy servers are skipped. |
-| `/models rush`      | Skip thinking process for loaded reasoning models with an active completion.              |
-| `/models settings`  | Open a menu to edit the scalar `llamaSettings` fields.                                    |
-| `/models servers`   | Add, edit or remove llama.cpp server URLs via a TUI editor.                               |
-| `/models overrides` | Edit per-server model overrides (`llamaSettings.servers[].overrides`) via a TUI editor.   |
+Сортировка применяется **внутри каждого сервера**; порядок серверов —
+как в `krasichkiSettings`.
 
-#### Model sorting
+### Действия с моделью
 
-The order of models in the `/models` menu is controlled by the `sortBy` setting.
-Servers maintain their order from `llamaSettings`; sorting applies **within each server**:
+- **Load & switch** — загрузить и переключиться
+- **Load only** — загрузить, не переключаясь
+- **Switch model** — переключиться на загруженную или загружающуюся
+- **Unload** — выгрузить, освободить память
+- **Reload** — перезагрузить (unload → load); недоступно на single/legacy
+- **Retry** — повторить неудачную загрузку
+- **Info** — ID, возможности, размер контекста
+- **Cancel** — закрыть меню
 
-| Value         | Description                                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `"asc"`       | Sort by model ID ascending (default)                                                                                      |
-| `"desc"`      | Sort by model ID descending                                                                                               |
-| `"asc-name"`  | Sort by model name ascending (ties broken by ID)                                                                          |
-| `"desc-name"` | Sort by model name descending (ties broken by ID)                                                                         |
-| `"api"`       | No sorting — models appear in the order returned by each server's `/v1/models` endpoint, servers in `llamaSettings` order |
+> Выгрузка сообщает начало и конец, но без процентов: llama-server не
+> стримит прогресс выгрузки, поэтому расширение ждёт терминального
+> статуса (SSE или опрос).
 
-### Model Actions
+### Бюджеты размышлений
 
-When browsing models via the `/models` command, you can:
+| Уровень | Токены | Значение |
+| --- | --- | --- |
+| `off` | 0 | размышления выключены |
+| `minimal` | 1 024 | короткие шаги |
+| `low` | 2 048 | лёгкие рассуждения |
+| `medium` | 8 192 | сбалансированно (по умолчанию) |
+| `high` | 16 384 | длинные рассуждения |
+| `xhigh` | 32 768 | глубокие рассуждения |
+| `max` | -1 | без ограничения |
 
-- **Load & switch** — Load an unloaded model and switch to it
-- **Load only** — Load an unloaded model without switching to it
-- **Switch model** — Switch to a model that is either loading or already loaded.
-- **Unload** — Unload a loaded model to free memory
-- **Reload** — Reload a loaded or sleeping model (unload → load). Not offered on single/legacy servers, which cannot unload their model
-- **Retry** — Retry loading a failed model
-- **Info** — View model details (ID, capabilities, context size)
-- **Cancel** — Leave the menu without performing an action
-
-> **Note:** Unloading reports a start (`Unloading <name>...`) and an end (`Unloaded <name>`) notification, but no percentage progress — unlike loading, llama-server does not stream unload progress, so the extension waits for the terminal status (via SSE when available, otherwise polling) and then notifies.
-
-### Thinking Budgets
-
-The extension supports configurable **thinking budgets** that control how many tokens the model allocates to its reasoning/thinking process.
-This is tied to Pi's thinking level selector (off, minimal, low, medium, high, xhigh, max).
-
-| Level     | Tokens | Description                  |
-| --------- | ------ | ---------------------------- |
-| `off`     | 0      | Thinking disabled            |
-| `minimal` | 1,024  | Short reasoning steps        |
-| `low`     | 2,048  | Light reasoning              |
-| `medium`  | 8,192  | Balanced reasoning (default) |
-| `high`    | 16,384 | Extended reasoning           |
-| `xhigh`   | 32,768 | Deep reasoning               |
-| `max`     | -1     | Unlimited reasoning          |
-
-User-defined budgets can override the defaults by adding a `thinkingBudgets` object to `~/.pi/agent/settings.json` (global) or `.pi/settings.json` (per-project):
+Переопределить можно ключом `thinkingBudgets` в
+`~/.pi/agent/settings.json` или `.pi/settings.json`:
 
 ```json
 {
   "thinkingBudgets": {
-    "minimal": 256,
-    "low": 1024,
-    "medium": 2048,
-    "high": 4096,
-    "xhigh": 8192
+    "minimal": 256, "low": 1024, "medium": 2048,
+    "high": 4096, "xhigh": 8192
   }
 }
 ```
 
-Only `minimal`, `low`, `medium`, `high` and `xhigh` are configurable — `off` (0) and `max` (-1, unlimited) are fixed.
-The extension automatically injects the appropriate `thinking_budget_tokens` into each request payload based on the selected level.
+Настраиваются только `minimal`…`xhigh`; `off` (0) и `max` (-1) фиксированы.
+Расширение подставляет `thinking_budget_tokens` в тело запроса по
+выбранному уровню.
 
-#### Reasoning Effort
+#### Reasoning effort
 
-Pi's thinking levels use the same names as llama.cpp's `reasoning_effort` (`minimal`, `low`, `medium`, `high`, `xhigh`, `max`), so the extension passes the level directly as the effort value. The server's `chat_template_caps.reasoning_effort_levels` reports which levels the model's template actually supports — unsupported levels are silently skipped by the UI.
+Уровни Pi называются так же, как `reasoning_effort` в llama.cpp, поэтому
+расширение передаёт уровень как есть. `chat_template_caps.reasoning_effort_levels`
+сообщает, какие уровни реально поддерживает шаблон модели; неподдерживаемые
+уровни молча убираются из UI.
 
-### Reasoning Control
+### Управление размышлением
 
-For reasoning models, the extension automatically arms the llama.cpp **reasoning-budget sampler** (`reasoning_control: true`), which allows you to force-end the reasoning block mid-generation using:
+Для размышляющих моделей расширение включает sampler
+`reasoning_control: true`, что позволяет принудительно завершить блок
+размышлений:
 
 ```
-/models rush
+/krasichki rush
 ```
 
-This sends a `reasoning_end` control request to the server, which immediately switches the model from its thinking phase to the final answer. The command works on all loaded reasoning models that have an active completion in flight.
+Команда отправляет `reasoning_end` на `/v1/chat/completions/control` и
+работает для всех загруженных размышляющих моделей с активной генерацией.
 
-> **Note:** This feature only works for `llama.cpp` servers, because the server needs to have an `/v1/chat/completions/control` endpoint available.
+> Работает только с серверами llama.cpp — нужен эндпоинт
+> `/v1/chat/completions/control`.
 
-### Model Overrides
+### Событие выбора модели
 
-A locally-run `llama.cpp` server is free, but you can simulate costs for budgeting, experimentation, or comparison purposes — and fine-tune what the extension reports about each model.
+При переключении модели через список Pi (а не через `/krasichki`)
+расширение слушает событие `model_select` и загружает выбранную модель
+перед началом разговора. Отключается настройкой
+`reactToModelSelect: false`.
 
-This extension supports **per-model, per-server configuration** via the `overrides` key inside each server entry of `llamaSettings.servers`. Each entry can override the model's `name`, `cost`, `capabilities`, `reasoning`, `contextSize`, `maxTokens`, and `compat`, regardless of what the server reports.
+> Если сессия переключается во время загрузки модели, появится диалог
+> подтверждения. В headless-режиме диалога нет — переключение происходит
+> без блокировки.
 
-Add overrides to your server configuration:
+### Загрузка моделей
+
+При загрузке, переключении или повторе расширение использует SSE для
+прогресса. До первого SSE-события каждые `pollingInterval` мс показывается
+уведомление о прошедшем времени. Если SSE недоступен — опрос каждые
+500 мс (настраивается `pollingInterval`). По истечении `pollingTimeout`
+(60 с по умолчанию) операция считается неуспешной.
+
+> Таймаут относится только к определению прогресса: модель может
+> догрузиться в фоне.
+
+## Переопределения моделей
+
+Локальный сервер бесплатен, но можно имитировать стоимость — для
+бюджетирования, экспериментов и сравнения — и тонко настроить то, что
+расширение сообщает о каждой модели.
+
+Переопределения задаются ключом `overrides` внутри записи сервера и
+действуют по модели и по серверу. Каждое поле необязательно.
 
 ```json
 {
-  "llamaSettings": {
+  "krasichkiSettings": {
     "servers": [
       {
         "url": "http://127.0.0.1:9931",
@@ -530,205 +520,107 @@ Add overrides to your server configuration:
 }
 ```
 
-Every field of an override is optional — absent fields fall back to what the extension detects (`capabilities`) or to its defaults (`reasoning: true`, zeroed cost).
+### Сопоставление по префиксу
 
-#### Prefix matching
+Ключи `overrides` — **префиксные фильтры**: модель совпадает, если её ID
+начинается с ключа. При нескольких совпадениях выигрывает **самый длинный
+(самый специфичный)**.
 
-Override keys are treated as **prefix filters** — a model ID matches if it starts with the key. When multiple patterns match, the **longest (most specific) match wins**. This lets you define broad patterns at the top of your overrides and override them with more specific ones below.
+| ID модели | Совпавшие ключи | Победитель | Итог |
+| --- | --- | --- | --- |
+| `llama-3-8b` | `llama`, `llama-3`, `llama-3-8b` | `llama-3-8b` | `{ cost: { input: 0.2, output: 0.6 } }` |
+| `llama-3-70b` | `llama`, `llama-3` | `llama-3` | `{ reasoning: false }` |
+| `mistral-7b` | — | нет | значения по умолчанию |
 
-Example:
+### Поля переопределения
 
-```json
-{
-  "llama": { "cost": { "input": 0.01, "output": 0.02 } },
-  "llama-3": { "reasoning": false },
-  "llama-3-8b": { "cost": { "input": 0.2, "output": 0.6 } }
-}
-```
+| Поле | Тип | Значение |
+| --- | --- | --- |
+| `name` | string | отображаемое имя модели |
+| `cost` | object | цена за миллион токенов: `input`, `output`, `cacheRead`, `cacheWrite` |
+| `capabilities` | string[] | возможности Pi (`"text"`, `"image"`); **полностью заменяет** определённые |
+| `reasoning` | boolean | размышляющая ли модель; по умолчанию `true` |
+| `contextSize` | number | размер контекста в токенах; `0` или отсутствие — автоопределение |
+| `maxTokens` | number | максимум генерируемых токенов; `0` или отсутствие — размер контекста |
+| `compat` | object | настройки совместимости `openai-completions` |
+| `samplingParams` | object | параметры сэмплирования на каждый запрос |
+| `samplingParamsByThinkingLevel` | object | то же, по уровням thinking |
 
-| Model ID      | Matching keys                    | Winner (longest) | Effective override                                     |
-| ------------- | -------------------------------- | ---------------- | ------------------------------------------------------ |
-| `llama-3-8b`  | `llama`, `llama-3`, `llama-3-8b` | `llama-3-8b`     | `{ cost: { input: 0.2, output: 0.6 } }`                |
-| `llama-3-70b` | `llama`, `llama-3`               | `llama-3`        | `{ reasoning: false }`                                 |
-| `mistral-7b`  | `llama` (no)                     | none             | defaults (zero cost, detected caps, `reasoning: true`) |
+### Параметры сэмплирования
 
-> **Note:** Exact model IDs still work — they are simply the longest possible prefix for themselves. Empty keys are silently ignored.
+| Параметр | Тип | Значение |
+| --- | --- | --- |
+| `temperature` | float | случайность генерации |
+| `top_k` | int | ограничить выборку K наиболее вероятными токенами |
+| `top_p` | float | ограничить выборку по кумулятивной вероятности |
+| `min_p` | float | минимальная вероятность относительно наиболее вероятного токена |
+| `repeat_penalty` | float | штраф за повтор последовательностей |
+| `presence_penalty` | float | штраф за присутствие |
+| `frequency_penalty` | float | штраф за частоту |
+| `seed` | int | зерно для воспроизводимости |
 
-Model matching uses this prefix system — the model ID must start with the override key for a match.
+TUI открывает перечисленные параметры. Остальные параметры llama.cpp
+(`mirostat`, `typical_p`, `xtc_probability`, `dry_multiplier`, `n_probs`,
+`grammar_lazy` и др.) добавляются в `samplingParams` вручную — llama.cpp
+принимает их как есть.
 
-> **Note:** Overrides are resolved through the same settings merge logic (project overrides global), so they follow the same precedence chain as other server settings. If the same URL appears multiple times with different `overrides`, only the first one's overrides will be used (consistent with existing dedup behavior).
-
-#### Override editor
-
-Run `/models overrides` to edit a server's override entries without hand-editing
-JSON. It opens a settings menu (same UX as `/models settings`).
-
-Each change is written immediately to the **project**
-`.pi/settings.json` if it exists, otherwise to **global**
-`~/.pi/agent/settings.json`.
-
-Overrides take effect on the next provider request after closing the editor —
-no `/reload` needed.
-
-#### Cost Fields
-
-Inside an override, the `cost` object accepts:
-
-| Field        | Type   | Description                         |
-| ------------ | ------ | ----------------------------------- |
-| `input`      | number | Cost per million input tokens       |
-| `output`     | number | Cost per million output tokens      |
-| `cacheRead`  | number | Cost per million cache read tokens  |
-| `cacheWrite` | number | Cost per million cache write tokens |
-
-All four fields are optional — unspecified fields default to zero.
-In the override editor, entering `0` (or leaving a field empty) removes the field from the settings — and the `cost` object itself once no fields remain — with the same effect as leaving it unset.
-
-#### Other Fields
-
-| Field                           | Type             | Description                                                                                      |
-| ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
-| `name`                          | string           | Override the model's display name. Falls back to the first alias (or the model ID) when absent.  |
-| `capabilities`                  | array of strings | Pi capabilities for the model (`"text"`, `"image"`). Fully replaces the detected capabilities.   |
-| `reasoning`                     | boolean          | Whether the model is a reasoning model. Defaults to `true` when absent.                          |
-| `contextSize`                   | number           | Override the model's context size in tokens. Falls back to autodetection when absent or `0`.     |
-| `maxTokens`                     | number           | Override max generation tokens. Falls back to context size when absent or `0`.                   |
-| `compat`                        | object           | OpenAI-compatible provider compatibility settings (see below).                                   |
-| `samplingParams`                | object           | Sampling parameters sent with every request (see below).                                         |
-| `samplingParamsByThinkingLevel` | object           | Sampling parameters keyed by thinking level; merged with `samplingParams` per level (see below). |
-
-#### Compatibility (`compat`)
-
-The `compat` field accepts any subset of [OpenAI-compatible provider compatibility settings](https://github.com/earendil-works/pi/blob/main/packages/ai/src/types.ts) used by the `openai-completions` API. These control how the extension talks to your server — for example, disabling `developer` role support, choosing the thinking format, enabling Anthropic-style cache control, or setting thinking token budgets.
-
-Example:
+`sampleParamsByThinkingLevel` в TUI не редактируется — только в JSON:
 
 ```json
 {
-  "llamaSettings": {
-    "servers": [
-      {
-        "url": "http://127.0.0.1:9931",
-        "overrides": {
-          "llama-3": {
-            "compat": {
-              "supportsDeveloperRole": false,
-              "thinkingFormat": "openai",
-              "thinkingTokenBudgetField": "thinking_budget_tokens"
-            }
-          }
-        }
-      }
-    ]
+  "samplingParams": { "temperature": 0.7 },
+  "samplingParamsByThinkingLevel": {
+    "minimal": { "temperature": 0.9 },
+    "high": { "temperature": 0.3 }
   }
 }
 ```
 
-#### Sampling Parameters (`samplingParams`)
+Сливается базовый `samplingParams`, переопределение уровня и параметры
+запроса — более поздние значения побеждают по ключу.
 
-Sampling parameters control text generation behavior (for more information, see [Pi docs: Configure sampling by thinking level](https://pi.dev/docs/latest/models#configure-sampling-by-thinking-level)).
+### Редактор переопределений
 
-Set them via the TUI: `/models overrides` → select an entry → **samplingParams** → edit individual parameters.
+`/krasichki overrides` открывает меню настроек (тот же UX, что
+`/krasichki settings`). Каждое изменение пишется сразу в проектный
+`.pi/settings.json`, если он есть, иначе в глобальный. Переопределения
+применяются со следующего запроса к провайдеру — `/reload` не нужен.
 
-| Parameter           | Type  | Description                                                                                                |
-| ------------------- | ----- | ---------------------------------------------------------------------------------------------------------- |
-| `temperature`       | float | Adjust the randomness of the generated text                                                                |
-| `top_k`             | int   | Limit the next token selection to the K most probable tokens                                               |
-| `top_p`             | float | Limit the next token selection to a subset of tokens with cumulative probability above threshold P         |
-| `min_p`             | float | The minimum probability for a token to be considered, relative to the probability of the most likely token |
-| `repeat_penalty`    | float | Control the repetition of token sequences in the generated text                                            |
-| `presence_penalty`  | float | Repeat alpha presence penalty                                                                              |
-| `frequency_penalty` | float | Repeat alpha frequency penalty                                                                             |
-| `seed`              | int   | Random seed for reproducible sampling                                                                      |
+## Конфигурация модели
 
-The TUI exposes the parameters above. For more llama.cpp params not listed here (e.g. `mirostat`, `typical_p`, `xtc_probability`, `dry_multiplier`, `n_probs`, `grammar_lazy`, etc), add them directly in `samplingParams` in your `settings.json` — [llama.cpp](<(https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-completion-given-a-prompt-it-returns-the-predicted-completion)>) accepts them as-is.
+Каждая модель, отдаваемая Pi, получает по умолчанию:
 
-To set them manually in JSON, add a `samplingParams` object inside the override:
+- **`contextWindow`** — определяется с сервера (см. «Режимы сервера»);
+- **`maxTokens`** — равен размеру контекста;
+- **`reasoning`** — `true`; для llama-swap учитывается
+  `meta.llamaswap.supports_reasoning`;
+- **`cost`** — все нули;
+- **`compat`** — настройки совместимости OpenAI.
 
-```json
-{
-  "llamaSettings": {
-    "servers": [
-      {
-        "url": "http://127.0.0.1:9931",
-        "overrides": {
-          "llama-3": {
-            "samplingParams": {
-              "temperature": 0.7,
-              "top_p": 0.9,
-              "repeat_penalty": 1.1
-            }
-          }
-        }
-      }
-    ]
-  }
-}
-```
+Всё это переопределяется через `krasichkiSettings.servers[].overrides`.
 
-##### Sampling Parameters by Thinking Level
+## Зависимости
 
-The extension merges the base `samplingParams`, the effective level's override, and request-level params — later values win per key. Supported thinking levels: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`.
-
-> **Note:** `samplingParamsByThinkingLevel` is not exposed in the TUI override editor. Edit it manually in `settings.json`:
->
-> ```json
-> {
->   "llamaSettings": {
->     "servers": [
->       {
->         "url": "http://127.0.0.1:9931",
->         "overrides": {
->           "llama-3": {
->             "samplingParams": {
->               "temperature": 0.7
->             },
->             "samplingParamsByThinkingLevel": {
->               "minimal": { "temperature": 0.9 },
->               "high": { "temperature": 0.3 }
->             }
->           }
->         }
->       }
->     ]
->   }
-> }
-> ```
-
-### Model Selection Event
-
-When you switch models via Pi's model picker (instead of using the `/models` command), the extension listens for the `model_select` event, which also loads the requested model before the conversation begins.
-
-This keeps the server in sync with the active model in Pi, regardless of how the switch was initiated — you don't need to manually load models before using them.
-
-You can disable this behavior by setting `reactToModelSelect` to `false` in `llamaSettings`.
-
-> **Note:** If you switch sessions while a model load is in-flight, a confirmation dialog asks whether to switch anyway. Choosing "no" (or pressing Esc) keeps the current session; choosing "yes" proceeds and stops the in-flight load's progress notifications. Headless runs never prompt, so the switch proceeds without blocking. Use `/models` in the new session to verify the model status.
-
-### Loading Models
-
-When you trigger a load, switch, or retry action, the extension uses SSE (Server-Sent Events) to receive real-time progress updates from the server. Until the first SSE event arrives, elapsed-time notifications are emitted every `pollingInterval` so the operation keeps showing activity. If SSE is not available, it falls back to polling (every **500 ms**, configurable via `pollingInterval`).
-
-If loading takes longer than **60 seconds** (configurable via `pollingTimeout`), the operation times out with an error.
-
-> **Note:** The timeout only applies to the progress detection. The model might still be loading in the background.
-
-### Model Configuration
-
-Each model exposed to Pi includes the following defaults.
-
-- **`contextWindow`** — detected from llama-server (see [Server Modes](#server-modes))
-- **`maxTokens`** — dynamically set to the model's context window (detected from llama-server)
-- **`reasoning`** — `true` by default; llama-swap's `meta.llamaswap.supports_reasoning` is honored when present (see [Llama-swap mode](#llama-swap-mode))
-- **`cost`** — all zero by default
-- **`compat`** — OpenAI-compatible provider compatibility settings
-
-These can be overridden per-model via `llamaSettings.servers[].overrides` (see [Model Overrides](#model-overrides)).
-
-## Dependencies
-
-| Peer dependency                   | Purpose             |
-| --------------------------------- | ------------------- |
-| `@earendil-works/pi-ai`           | Pi AI SDK           |
+| Peer-зависимость | Назначение |
+| --- | --- |
+| `@earendil-works/pi-ai` | Pi AI SDK |
 | `@earendil-works/pi-coding-agent` | Pi Coding Agent SDK |
-| `@earendil-works/pi-tui`          | Pi TUI SDK          |
+| `@earendil-works/pi-tui` | Pi TUI SDK |
+
+## Разработка
+
+```bash
+npm install
+npm run typecheck   # tsc --noEmit
+npm test            # vitest run
+npm run test:cov    # покрытие
+```
+
+Скрипты переименования, которыми форк получен из оригинала, лежат в
+`scripts/` — они идемпотентны и служат документацией того, что именно
+переименовано.
+
+## Лицензия
+
+MIT — см. [`LICENSE.md`](LICENSE.md). Оригинальный `pi-llama-cpp` принадлежит
+Gabriel Sanhueza; уведомление о происхождении — [`NOTICE.md`](NOTICE.md).
