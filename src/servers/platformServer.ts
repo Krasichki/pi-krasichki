@@ -160,9 +160,10 @@ export class PlatformServer extends Server {
 
   /**
    * Capabilities from the override, else `/v1/models` architecture when the
-   * platform reports it, else text only. The gateway strips the node's
-   * `capabilities`/`architecture` fields today, so the default wins; set
-   * `overrides.<model>.capabilities` for a vision model.
+   * platform reports it, else text only. The gateway reports what its nodes
+   * say about a model; a model no node says anything about stays text-only,
+   * so `overrides.<model>.capabilities` remains the escape hatch for a
+   * platform that has not learned a model's modalities yet.
    *
    * @param modelId — The model ID to check.
    * @returns The resolved capabilities.

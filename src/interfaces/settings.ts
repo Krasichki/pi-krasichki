@@ -268,8 +268,9 @@ export interface KrasichkiSettings {
    * Per-model overrides for the platform provider itself (and, through it,
    * for every per-node provider the platform fans out to).
    *
-   * The gateway's `/v1/models` carries no `architecture`, so a vision model
-   * is detected as text-only unless it is declared here:
+   * The gateway reports a model's `architecture` when its nodes name the
+   * model's modalities; a model no node says anything about is detected as
+   * text-only unless it is declared here:
    * `{ "qwen3-vl-": { "capabilities": ["text", "image"] } }`.
    *
    * Keys are prefix filters, like `servers[].overrides` — the longest match

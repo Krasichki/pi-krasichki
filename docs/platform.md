@@ -148,7 +148,7 @@ heartbeat-ом, и после удачной загрузки площадка �
 | `/models/load`, `/models/unload` | нет | прогрев запросом; выгрузка — no-op |
 | `/models/sse` — прогресс загрузки | нет | счётчик секунд в уведомлении, без процентов |
 | `/v1/chat/completions/control` (`rush`) | нет | `/krasichki rush` вернёт ошибку 404 |
-| `architecture.input_modalities` | нет в списке моделей | только текст; vision — через `overrides.<id>.capabilities` |
+| `architecture.input_modalities` | есть, когда ноды назвали модальности модели | берётся из `/v1/models`; модель, о которой ноды промолчали, — только текст, vision — через `overrides.<id>.capabilities` |
 | `chat_template_caps`, `reasoning_effort_levels` | нет | все уровни thinking доступны, их поддерживает `reasoning_effort` |
 | `context_length` своей ноды | есть, и `ctx_size` тоже | берётся `context_length` (максимум по нодам), у провайдера ноды — её собственный |
 
