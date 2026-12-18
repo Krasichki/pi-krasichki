@@ -76,6 +76,42 @@ describe("ModelsMenu.show - Switch action", () => {
   });
 });
 
+describe("ModelsMenu.show - Switch action while loading", () => {
+  it("switches without joining the load when the server loads models itself", async () => {
+    const mockModel = {
+      name: "test-model",
+      id: "test-model-id",
+      serverId: "test-provider",
+      serverUrl: "http://127.0.0.1:9931",
+      server: { mode: Mode.KRASICHKI },
+      getStatus: vi.fn().mockResolvedValue(Status.LOADING),
+      getInfo: vi.fn().mockResolvedValue("test info"),
+      getLabel: vi.fn().mockResolvedValue("test-model"),
+      unload: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Model;
+    const piModel = { id: "test-model-id" };
+    const mockPi = createMockPi();
+    const mockCtx = {
+      ui: {
+        notify: vi.fn(),
+        select: vi.fn(),
+      },
+      modelRegistry: {
+        find: vi.fn().mockReturnValue(piModel),
+      },
+    } as never;
+
+    vi.spyOn(menu as any, "selectModel").mockResolvedValue(mockModel);
+    vi.spyOn(menu as any, "selectAction").mockResolvedValue(Action.SWITCH);
+    vi.spyOn(mockServerManager, "getAllModels").mockResolvedValue([mockModel]);
+
+    await menu.show(mockCtx, mockPi);
+
+    expect(mockEventManager.loadWithFeedback).not.toHaveBeenCalled();
+    expect(mockPi.setModel).toHaveBeenCalledWith(piModel);
+  });
+});
+
 describe("ModelsMenu.show - Load action", () => {
   it("should call loadWithFeedback for LOAD action", async () => {
     const mockModel = {

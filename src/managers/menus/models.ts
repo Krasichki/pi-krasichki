@@ -79,8 +79,11 @@ export class ModelsMenu {
     if (action === Action.SWITCH) {
       const status = await model.getStatus();
 
-      // A model that is already loading when switching can now add feedback
-      if (status === Status.LOADING)
+      // A model that is already loading on a mode we load ourselves can now
+      // add feedback. Elsewhere (the platform) the load belongs to the
+      // server: switching is all that is left to do, and asking would send
+      // a warm-up request of its own.
+      if (status === Status.LOADING && supportsModelLifecycle(model.server.mode))
         return this.eventManager.loadWithFeedback(model, ctx, pi);
 
       const { serverId } = model;

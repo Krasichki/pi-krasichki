@@ -19,6 +19,7 @@ import {
 
 import { Status } from "../enums/status";
 import { ModelSelectEvent } from "../interfaces/events";
+import { supportsModelLifecycle } from "../utils/lifecycle";
 import type { SettingsService } from "../settings/settings";
 import { Model } from "../models/model";
 import { ServerManager } from "./server";
@@ -50,10 +51,15 @@ export class EventManager {
     // Check if the model_select event should be used
     if (!(await this.settings.resolveReactToModelSelect())) return;
 
-    for (const { providerId, models } of this.serverManager.servers) {
-      if (event.model.provider !== providerId) continue;
+    for (const server of this.serverManager.servers) {
+      if (event.model.provider !== server.providerId) continue;
+      // Picking a model must not fire requests for modes that are not ours
+      // to load: single/legacy servers load at process start, and the
+      // krasichki platform brings the model up inside the first inference
+      // request (a load here would be a second cold start).
+      if (!supportsModelLifecycle(server.mode)) return;
 
-      const model = models.find((m) => m.id === event.model.id);
+      const model = server.models.find((m) => m.id === event.model.id);
       if (!model) continue;
 
       await this.loadWithFeedback(model, ctx, pi);
@@ -75,6 +81,10 @@ export class EventManager {
     pi: ExtensionAPI,
   ): Promise<void> {
     if (!(await this.settings.resolveAutoloadOnMessage())) return;
+    // Only routers and llama-swap wait to be told: everything else either
+    // loads at start or loads on the first inference request by itself, so
+    // asking would add a request per message and change nothing.
+    if (!supportsModelLifecycle(model.server.mode)) return;
 
     const status = await model.getStatus();
 

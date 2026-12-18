@@ -9,6 +9,7 @@ import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { THINKING_BUDGETS } from "../../src/constants";
 import { defaultBaseUrl } from "../constants";
+import { Mode } from "../../src/enums/mode";
 import { ServerStatus } from "../../src/enums/serverStatus";
 import { Status } from "../../src/enums/status";
 import { EventManager } from "../../src/managers/events";
@@ -384,6 +385,7 @@ describe("EventManager.onModelSelect", () => {
   it("should load the model when reactToModelSelect is true", async () => {
     const server = createMockServer({
       models: ["model-a"].map((id) => createMockModel(id)),
+      overrides: { mode: Mode.ROUTER },
     });
     const eventManager = createEventManager(server);
     const ctx = createMockCtx();
@@ -411,6 +413,27 @@ describe("EventManager.onModelSelect", () => {
 
     await eventManager.onModelSelect(event, ctx, mockPi);
 
+    expect(ctx.ui.notify).not.toHaveBeenCalled();
+  });
+
+  it("does not load on selection when the server loads models itself", async () => {
+    vi.mocked(settingsStub.resolveReactToModelSelect).mockResolvedValue(true);
+
+    const model = createMockModel("model-a");
+    const server = createMockServer({
+      models: [model],
+      overrides: { mode: Mode.KRASICHKI },
+    });
+    const eventManager = createEventManager(server);
+    const ctx = createMockCtx();
+
+    await eventManager.onModelSelect(
+      createModelSelectEvent(server.providerId, "model-a"),
+      ctx,
+      mockPi,
+    );
+
+    expect(model.load).not.toHaveBeenCalled();
     expect(ctx.ui.notify).not.toHaveBeenCalled();
   });
 
@@ -453,6 +476,31 @@ describe("EventManager.autoLoadIfNeeded (via onBeforeProviderRequest)", () => {
       "Loading model-a... (0s elapsed)",
       "info",
     );
+  });
+
+  it("does not load on message when the server loads models itself", async () => {
+    vi.mocked(settingsStub.resolveAutoloadOnMessage).mockResolvedValue(true);
+
+    const load = vi.fn().mockResolvedValue(undefined);
+    const getStatus = vi.fn().mockResolvedValue(Status.UNLOADED);
+    const model = createMockModel("model-a", {
+      server: { mode: Mode.KRASICHKI } as unknown as Server,
+      getStatus,
+      load,
+    });
+    const server = createTestServer(defaultBaseUrl(), [model]);
+    const eventManager = createEventManager(server);
+    const ctx = createMockCtx();
+
+    await eventManager.onBeforeProviderRequest(
+      createBeforeProviderRequestEvent(createPayload("model-a")),
+      ctx,
+      mockPi,
+    );
+
+    expect(getStatus).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+    expect(ctx.ui.notify).not.toHaveBeenCalled();
   });
 
   it("should not load the model when autoloadOnMessage is false", async () => {
@@ -722,6 +770,8 @@ describe("EventManager with a live ServerManager", () => {
       create: async (_resolver, options) => {
         const server = createMockServer({
           options: { baseUrl: options.baseUrl },
+          // Router mode: the mode whose models the extension loads itself.
+          overrides: { mode: Mode.ROUTER },
           models:
             options.baseUrl === "http://127.0.0.1:8081"
               ? [createMockModel("model-b", { serverUrl: options.baseUrl })]
