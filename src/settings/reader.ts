@@ -144,6 +144,10 @@ export class SettingsReader implements ServerSettingsResolver {
       customName: "platform",
       apiKey: this.resolvePlatformKey(settings),
       nodes: settings.nodes ?? true,
+      // The gateway reports no `architecture`, so a vision model is detected
+      // as text-only unless it is declared here. Per-node providers inherit
+      // these through `PlatformServer.nodeOptions`.
+      overrides: settings.overrides ?? {},
     };
   }
 
