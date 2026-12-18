@@ -213,12 +213,21 @@ export class ModelsMenu {
    *
    * Single and legacy servers load their model at process startup and their
    * `unloadModel` is a no-op, so neither Unload nor Reload (unload → load) is
-   * offered for them — only lifecycle-free actions remain.
+   * offered for them — only lifecycle-free actions remain. Models that are
+   * not agent models (images, and the kinds pi has no use for) get Info and
+   * Cancel only.
    *
    * @returns A mapping of actions for each status
    */
   private async getActionsForModel(model: Model): Promise<Array<Action>> {
     const base = [Action.INFO, Action.CANCEL];
+
+    // An image model is not an agent model, and a model pi has no use for is
+    // not registered at all: there is nothing to switch to, and warming one
+    // up would send a chat request it cannot answer.
+    const role = model.role;
+    if (role === "image" || role === "other") return base;
+
     const supportsLifecycle = supportsModelLifecycle(model.server.mode);
 
     const actions: Record<Status, Array<Action>> = {

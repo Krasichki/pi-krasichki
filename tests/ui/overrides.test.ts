@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_CTX } from "../../src/constants";
+import type { ChatModelConfig } from "../../src/interfaces/chatModelConfig";
 import type { ModelOverride } from "../../src/interfaces/settings";
 import { Model } from "../../src/models/model";
 import { Server } from "../../src/servers/server";
@@ -40,6 +41,14 @@ const createModel = (overrides?: Record<string, ModelOverride>): Model =>
     },
     createRpcServer({ resolver: mockResolver, options: { overrides } }),
   );
+
+/** `toProviderConfig()` of a chat model, narrowed for the assertions below. */
+const chatConfig = async (model: Model): Promise<ChatModelConfig> => {
+  const config = await model.toProviderConfig();
+  if (!config || "type" in config)
+    throw new Error("expected a chat model config");
+  return config;
+};
 
 /** Standard server responses: /props for capabilities, /v1/models for n_ctx */
 const mockDetection = (nCtx: number | undefined) =>
@@ -123,7 +132,7 @@ describe("Model capabilities override (via toProviderConfig)", () => {
       xhigh: "xhigh",
       max: "max",
     });
-    const { input } = await model.toProviderConfig();
+    const { input } = await chatConfig(model);
 
     expect(input).toEqual(["text", "image"]);
     expect(mockRpc).not.toHaveBeenCalled();
@@ -133,7 +142,7 @@ describe("Model capabilities override (via toProviderConfig)", () => {
     mockDetection(8192);
 
     const model = createModel({ other: { capabilities: ["text"] } });
-    const { input } = await model.toProviderConfig();
+    const { input } = await chatConfig(model);
 
     expect(input).toEqual(["text"]);
     expect(mockRpc).toHaveBeenCalled();
@@ -147,7 +156,7 @@ describe("Model contextSize override (via toProviderConfig)", () => {
     mockDetection(8192);
 
     const model = createModel({ test: { contextSize: 32768 } });
-    const { contextWindow } = await model.toProviderConfig();
+    const { contextWindow } = await chatConfig(model);
 
     expect(contextWindow).toBe(32768);
   });
@@ -156,7 +165,7 @@ describe("Model contextSize override (via toProviderConfig)", () => {
     mockDetection(8192);
 
     const model = createModel({ test: { contextSize: 0 } });
-    const { contextWindow } = await model.toProviderConfig();
+    const { contextWindow } = await chatConfig(model);
 
     expect(contextWindow).toBe(8192);
   });
@@ -165,7 +174,7 @@ describe("Model contextSize override (via toProviderConfig)", () => {
     mockDetection(8192);
 
     const model = createModel({ other: { contextSize: 32768 } });
-    const { contextWindow } = await model.toProviderConfig();
+    const { contextWindow } = await chatConfig(model);
 
     expect(contextWindow).toBe(8192);
   });
@@ -178,7 +187,7 @@ describe("toProviderConfig overrides", () => {
     mockDetection(8192);
 
     const model = createModel({ test: { cost: { input: 0.2 } } });
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.cost).toEqual({
       input: 0.2,
@@ -192,7 +201,7 @@ describe("toProviderConfig overrides", () => {
     mockDetection(8192);
 
     const model = createModel();
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.cost).toEqual({
       input: 0,
@@ -210,7 +219,7 @@ describe("toProviderConfig overrides", () => {
       maxTokensField: "max_tokens",
     } as const;
     const model = createModel({ test: { compat } });
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.compat).toEqual(compat);
   });
@@ -219,7 +228,7 @@ describe("toProviderConfig overrides", () => {
     mockDetection(8192);
 
     const model = createModel();
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.compat).toBeUndefined();
   });
@@ -228,7 +237,7 @@ describe("toProviderConfig overrides", () => {
     mockDetection(8192);
 
     const model = createModel({ test: { contextSize: 32768 } });
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.contextWindow).toBe(32768);
     expect(config.maxTokens).toBe(32768);
@@ -240,7 +249,7 @@ describe("toProviderConfig overrides", () => {
     const model = createModel({
       test: { contextSize: 32768, maxTokens: 4096 },
     });
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.contextWindow).toBe(32768);
     expect(config.maxTokens).toBe(4096);
@@ -250,7 +259,7 @@ describe("toProviderConfig overrides", () => {
     mockDetection(8192);
 
     const model = createModel();
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.contextWindow).toBe(8192);
     expect(config.maxTokens).toBe(8192);
@@ -266,7 +275,7 @@ describe("toProviderConfig overrides", () => {
     });
 
     const model = createModel();
-    const config = await model.toProviderConfig();
+    const config = await chatConfig(model);
 
     expect(config.contextWindow).toBe(FALLBACK_CTX);
     expect(config.maxTokens).toBe(FALLBACK_CTX);

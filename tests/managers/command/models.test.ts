@@ -389,19 +389,20 @@ describe("ModelsMenu.selectModel - twin model rows", () => {
 });
 
 describe("ModelsMenu.getActionsForModel", () => {
-  const makeModel = (mode: Mode, status: Status) =>
+  const makeModel = (mode: Mode, status: Status, role?: string) =>
     ({
       name: "test-model",
       id: "test-model-id",
       serverId: "test-provider",
       serverUrl: "http://127.0.0.1:9931",
       server: { mode },
+      role,
       getStatus: vi.fn().mockResolvedValue(status),
       getLabel: vi.fn().mockResolvedValue("test-model"),
     }) as unknown as Model;
 
-  const getActions = (mode: Mode, status: Status) =>
-    (menu as any).getActionsForModel(makeModel(mode, status));
+  const getActions = (mode: Mode, status: Status, role?: string) =>
+    (menu as any).getActionsForModel(makeModel(mode, status, role));
 
   it.each([Mode.SINGLE, Mode.LEGACY])(
     "should not offer Unload or Reload for %s servers",
@@ -425,6 +426,17 @@ describe("ModelsMenu.getActionsForModel", () => {
         expect(actions).toEqual(
           expect.arrayContaining([Action.SWITCH, Action.UNLOAD, Action.RELOAD]),
         );
+      }
+    },
+  );
+
+  it.each(["image", "other"])(
+    "should offer only Info and Cancel for a %s model",
+    async (role) => {
+      for (const status of Object.values(Status)) {
+        const actions = await getActions(Mode.ROUTER, status, role);
+
+        expect(actions).toEqual([Action.INFO, Action.CANCEL]);
       }
     },
   );

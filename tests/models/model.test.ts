@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { IMAGE_API } from "../../src/constants";
 import { Status } from "../../src/enums/status";
+import type { ChatModelConfig } from "../../src/interfaces/chatModelConfig";
 import { DataProperty } from "../../src/interfaces/endpoints/models";
 import { Model } from "../../src/models/model";
 import { createMockServer } from "../mocks/server";
@@ -27,6 +29,14 @@ const createModel = (extra: Partial<DataProperty> = {}) =>
       },
     }),
   );
+
+/** Chat config of a model that reports no kind, narrowed for the assertions. */
+const chatConfig = async (model: Model): Promise<ChatModelConfig> => {
+  const config = await model.toProviderConfig();
+  if (!config || "type" in config)
+    throw new Error("expected a chat model config");
+  return config;
+};
 
 describe("Model (facade)", () => {
   describe("id", () => {
@@ -160,7 +170,7 @@ describe("Model (facade)", () => {
         },
         server,
       );
-      const config = await model.toProviderConfig();
+      const config = await chatConfig(model);
       expect(config.samplingParams).toEqual({ temperature: 0.7, mirostat: 1 });
     });
 
@@ -192,7 +202,7 @@ describe("Model (facade)", () => {
         },
         server,
       );
-      const config = await model.toProviderConfig();
+      const config = await chatConfig(model);
       expect(config.samplingParamsByThinkingLevel).toEqual({
         off: { temperature: 0.3 },
         high: { temperature: 0.7 },
@@ -222,7 +232,7 @@ describe("Model (facade)", () => {
         },
         server,
       );
-      const config = await model.toProviderConfig();
+      const config = await chatConfig(model);
       expect(config.samplingParams).toBeUndefined();
       expect(config.samplingParamsByThinkingLevel).toBeUndefined();
     });
@@ -306,19 +316,86 @@ describe("Model quant and engine", () => {
   });
 
   it("puts quant and engine in the provider label, not in the name", async () => {
-    const config = await createWith({
-      quant: "FITQ-4.0bpw",
-      implementation: "maya",
-      aliases: ["Qwen4-35B-A3B"],
-    }).toProviderConfig();
+    const config = await chatConfig(
+      createWith({
+        quant: "FITQ-4.0bpw",
+        implementation: "maya",
+        aliases: ["Qwen4-35B-A3B"],
+      }),
+    );
 
     expect(config.label).toBe("FITQ-4.0bpw · maya");
     expect(config.name).toBe("Qwen4-35B-A3B");
   });
 
   it("omits the label when neither is known", async () => {
-    const config = await createWith({}).toProviderConfig();
+    const config = await chatConfig(createWith({}));
 
     expect(config.label).toBeUndefined();
+  });
+});
+
+describe("Model role", () => {
+  const create = (extra: Partial<DataProperty>) => {
+    const server = createMockServer({
+      overrides: {
+        findOverrideForModel: () => undefined,
+        getCapabilities: vi
+          .fn()
+          .mockResolvedValue(["text"] as ("text" | "image")[]),
+        getContextSize: vi.fn().mockResolvedValue(4096),
+        getModelStatus: vi.fn().mockResolvedValue(Status.LOADED),
+        getMaxTokens: vi.fn().mockReturnValue(4096),
+      },
+    });
+    return new Model(
+      { id: "m", object: "model", owned_by: "test", created: 0, ...extra },
+      server,
+    );
+  };
+
+  it("is chat for an llm", () => {
+    expect(create({ kind: "llm" }).role).toBe("chat");
+  });
+
+  it("is chat when the server reports no kind at all", () => {
+    expect(create({}).role).toBe("chat");
+  });
+
+  it("is image for an image kind", () => {
+    expect(create({ kind: "image" }).role).toBe("image");
+  });
+
+  it("is image when only the engine says so", () => {
+    expect(create({ engine: "sdcpp" }).role).toBe("image");
+  });
+
+  it("is other for kinds pi has no use for", () => {
+    for (const kind of ["rembg", "audio", "inpaint"]) {
+      expect(create({ kind }).role).toBe("other");
+    }
+  });
+
+  it("registers an image model as an image model, not a chat model", async () => {
+    const config = await create({
+      kind: "image",
+      quant: "Q8_0",
+      engine: "sdcpp",
+    }).toProviderConfig();
+
+    expect(config).toEqual({
+      id: "m",
+      name: "m",
+      type: "image",
+      api: IMAGE_API,
+      input: ["text"],
+      output: ["image"],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      label: "Q8_0 · sdcpp",
+    });
+  });
+
+  it("registers nothing for a model pi has no use for", async () => {
+    expect(await create({ kind: "rembg" }).toProviderConfig()).toBeUndefined();
   });
 });

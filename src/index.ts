@@ -16,6 +16,7 @@ import { CompletionTracker } from "./managers/completionTracker";
 import { ServerFactory } from "./servers/serverFactory";
 import { SettingsService } from "./settings/settings";
 import { ServerManager } from "./managers/server";
+import { createGenerateImageTool } from "./tools/generateImage";
 
 export default async function (pi: ExtensionAPI) {
   const inflightTracker = new InflightTracker();
@@ -38,6 +39,16 @@ export default async function (pi: ExtensionAPI) {
 
   // Register providers once at startup
   await serverManager.initialize(pi);
+
+  // Image models are registered as image models, so the agent needs a way to
+  // reach them: the tool appears only when the scan actually found one.
+  if (
+    serverManager.servers.some((server) =>
+      server.models.some((model) => model.role === "image"),
+    )
+  ) {
+    pi.registerTool(createGenerateImageTool(settings));
+  }
 
   // Single global /krasichki command
   pi.registerCommand("krasichki", {

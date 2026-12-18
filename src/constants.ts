@@ -35,6 +35,16 @@ export const PLATFORM_PROVIDER_ID = "krasichki";
 export const NODE_HEADER = "x-node-id";
 
 /**
+ * Images API id of this extension's image models.
+ *
+ * pi dispatches image generation on `model.api`, and an extension supplies
+ * the implementation under the same id in the provider registration
+ * (`images: { [IMAGE_API]: … }`). A model registered without `type` is a
+ * chat model, so image models must carry `type: "image"` and this api.
+ */
+export const IMAGE_API = "krasichki-images";
+
+/**
  * Floor for the platform's probe timeout. `serverTimeout` defaults to a
  * second, which is right for a llama.cpp server on localhost and far too
  * short for a cloud round trip: krasichki.ru's `/v1/models` routinely takes

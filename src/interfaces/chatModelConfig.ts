@@ -28,3 +28,28 @@ export interface ChatModelConfig {
   samplingParams?: SamplingParams;
   samplingParamsByThinkingLevel?: SamplingParamsByThinkingLevel;
 }
+
+/**
+ * Image-generation model config matching Pi's ProviderImageModelConfig.
+ *
+ * `type: "image"` is what keeps a model out of the agent's model list: pi
+ * lists chat models only, and reaches these through `generateImages()`.
+ */
+export interface ImageModelConfig {
+  id: string;
+  name: string;
+  /** Short note pi shows next to the model: quant and engine. */
+  label?: string;
+  type: "image";
+  /** Images API id — see `IMAGE_API`. */
+  api: string;
+  input: ("text" | "image")[];
+  output: ("text" | "image")[];
+  cost: ModelCost;
+}
+
+/**
+ * What a model is registered with, or `undefined` when pi has no use for
+ * it (a background-removal or transcription model is neither).
+ */
+export type KrasichkiModelConfig = ChatModelConfig | ImageModelConfig;

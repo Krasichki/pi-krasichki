@@ -246,6 +246,25 @@ export interface KrasichkiSettings {
    */
   showServerModes?: boolean;
   /**
+   * Default image model for `generate_image`: `provider/id` or a bare id.
+   * Without it the tool takes the first available image model.
+   */
+  imageModel?: string;
+  /**
+   * Where `generate_image` writes its files: `project`
+   * (`<cwd>/.pi/generated-images`, the default), `global`
+   * (`<agent dir>/generated-images`), `custom` (with {@link imageSaveDir})
+   * or `none`.
+   */
+  imageSave?: "none" | "project" | "global" | "custom";
+  /** Directory for `imageSave: "custom"`. */
+  imageSaveDir?: string;
+  /**
+   * Seconds one image generation may take.
+   * @default 600
+   */
+  imageTimeout?: number;
+  /**
    * Per-model overrides for the platform provider itself (and, through it,
    * for every per-node provider the platform fans out to).
    *

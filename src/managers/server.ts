@@ -1,8 +1,7 @@
-import type {
-  ExtensionAPI,
-  ProviderModelConfig,
-} from "@earendil-works/pi-coding-agent";
-import { API_TYPE, PROVIDER_NAME } from "../constants";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { API_TYPE, IMAGE_API, PROVIDER_NAME } from "../constants";
+import type { KrasichkiModelConfig } from "../interfaces/chatModelConfig";
+import { createGatewayImages } from "../images/gateway";
 import { ServerStatus } from "../enums/serverStatus";
 import type { ServerOptions } from "../interfaces/server";
 import type { SortBy } from "../interfaces/sortBy";
@@ -75,6 +74,11 @@ export class ServerManager {
     // Discover, initialize, and filter out failures
     const fresh = await this.initializeServers(pi, timeout, errors, warnings);
 
+    // A node provider pins the request to that node, so the platform's own
+    // entry for the same model only repeats it in pi's list with no node to
+    // tell it apart. Keep the generic entry for models no node holds.
+    ServerManager.preferNodeProviders(fresh);
+
     // Surface warnings from strict URL parsing (dropped invalid entries).
     // Drained after the scan: the warnings are pushed during the scan, so
     // draining before it would surface the previous scan's warnings only.
@@ -141,9 +145,16 @@ export class ServerManager {
    * @param pi The Pi API
    */
   private async registerProvider(server: Server, pi: ExtensionAPI) {
-    const modelConfigs: ProviderModelConfig[] = await Promise.all(
+    const configs = await Promise.all(
       server.models.map((m) => m.toProviderConfig()),
     );
+    // Models pi has no use for (background removal, transcription,
+    // inpainting) return no config: registering them as chat models is what
+    // put unusable entries in the agent's model list.
+    const modelConfigs = configs.filter(
+      (config): config is KrasichkiModelConfig => config !== undefined,
+    );
+
     pi.registerProvider(server.providerId, {
       name: server.providerName,
       baseUrl: server.apiBaseUrl,
@@ -151,6 +162,19 @@ export class ServerManager {
       apiKey: server.apiKey,
       headers: server.headers,
       models: modelConfigs,
+      // Image models are registered as such; this is the implementation pi
+      // dispatches their `generateImages()` to.
+      ...(modelConfigs.some((config) => "type" in config)
+        ? {
+            images: {
+              [IMAGE_API]: createGatewayImages({
+                baseUrl: server.apiBaseUrl,
+                apiKey: server.apiKey,
+                headers: server.headers,
+              }),
+            },
+          }
+        : {}),
     });
   }
 
@@ -288,6 +312,33 @@ export class ServerManager {
       }
     }
     return servers;
+  }
+
+  /**
+   * Drops the platform provider's entries for models an online node already
+   * serves, so pi's model list shows one row per host instead of a generic
+   * duplicate next to them.
+   *
+   * A model no node holds stays on the platform provider — that entry is the
+   * only route to it, and it carries no node information by design.
+   *
+   * @param servers — The initialized servers of one scan.
+   */
+  private static preferNodeProviders(servers: readonly Server[]): void {
+    const onNodes = new Set<string>();
+    for (const server of servers) {
+      if (!server.nodeId) continue;
+      for (const model of server.models) onNodes.add(model.id);
+    }
+    if (onNodes.size === 0) return;
+
+    for (const server of servers) {
+      if (server.nodeId || server.kind !== "krasichki") continue;
+      const kept = server.models.filter((model) => !onNodes.has(model.id));
+      if (kept.length === server.models.length) continue;
+      server.models.length = 0;
+      server.models.push(...kept);
+    }
   }
 
   /**

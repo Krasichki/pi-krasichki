@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ServerOptions } from "../../src/interfaces/server";
+import { IMAGE_API } from "../../src/constants";
 import { ServerStatus } from "../../src/enums/serverStatus";
 import { ServerManager } from "../../src/managers/server";
 import { PlatformServer } from "../../src/servers/platformServer";
@@ -104,7 +105,8 @@ describe("ServerManager platform nodes", () => {
         id: "krasichki",
         name: "Krasichki (platform)",
         headers: undefined,
-        models: ["qwen4-35b-a3b-fitq-4.0bpw"],
+        // Both nodes serve it: the generic entry would only duplicate them.
+        models: [],
       },
       {
         id: "krasichki-ws-gleb-tv-5a6d3b",
@@ -119,6 +121,88 @@ describe("ServerManager platform nodes", () => {
         models: ["qwen4-35b-a3b-fitq-4.0bpw"],
       },
     ]);
+  });
+
+  it("keeps a model no node serves on the platform provider", async () => {
+    const nodes = [
+      { node_id: "4234f71bf7f440a3b76446ef0df166a5", name: "ws.gleb.tv", status: "online" },
+    ];
+    const onNode = {
+      object: "list",
+      data: [{ id: "on-node", name: "On node", state: "cold" }],
+    };
+    const everywhere = {
+      object: "list",
+      data: [
+        { id: "on-node", name: "On node", state: "cold" },
+        { id: "platform-only", name: "Platform only", state: "cold" },
+      ],
+    };
+    const fetchFn = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const url = new URL(
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url,
+        );
+        if (url.pathname === "/api/v1/nodes")
+          return new Response(JSON.stringify(nodes), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        const headers = new Headers(init?.headers);
+        const body = headers.get("x-node-id") ? onNode : everywhere;
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    );
+    vi.stubGlobal("fetch", fetchFn);
+
+    const settings = makeSettingsStub({
+      resolveHeaders: vi.fn((_id: string, headers?: Record<string, string>) =>
+        headers && Object.keys(headers).length > 0 ? headers : undefined,
+      ),
+      resolvePollingInterval: vi.fn(async () => 10),
+    });
+    const platformOptions: ServerOptions = {
+      baseUrl: "https://krasichki.ru",
+      kind: "krasichki",
+      customId: "krasichki",
+      customName: "platform",
+      apiKey: "kk_test",
+      nodes: true,
+    };
+    const platform = new PlatformServer(
+      settings,
+      platformOptions,
+      createApiClient(
+        settings,
+        platformOptions,
+        fetchFn as unknown as typeof globalThis.fetch,
+      ),
+    );
+    const manager = new ServerManager(settings, {
+      create: async () => ({ server: platform, status: ServerStatus.READY }),
+    });
+    vi.mocked(settings.resolveServerConfigs).mockResolvedValue([platformOptions]);
+
+    await manager.update(mockPi);
+
+    const models = new Map(
+      vi
+        .mocked(mockPi.registerProvider)
+        .mock.calls.map(([id, config]) => [
+          id,
+          config.models?.map((m) => m.id) ?? [],
+        ]),
+    );
+
+    expect(models.get("krasichki")).toEqual(["platform-only"]);
+    expect(models.get("krasichki-ws-gleb-tv-5a6d3b")).toEqual(["on-node"]);
   });
 });
 
@@ -992,5 +1076,85 @@ describe("initialize", () => {
       // Provider should NOT be unregistered when the ID survived
       expect(mockPi.unregisterProvider).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("ServerManager model registration", () => {
+  const imageConfig = {
+    id: "flux3-image-klein-q8",
+    name: "FLUX.3 klein",
+    type: "image" as const,
+    api: IMAGE_API,
+    input: ["text" as const],
+    output: ["image" as const],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  };
+
+  it("registers image models as image models, with an images implementation", async () => {
+    const model = createMockModel("flux3-image-klein-q8", {
+      toProviderConfig: vi.fn().mockResolvedValue(imageConfig),
+    });
+    const manager = new ServerManager(
+      settingsStub,
+      createSeededServerFactory({ "http://127.0.0.1:9931": [model] }),
+    );
+    vi.mocked(settingsStub.resolveServerConfigs).mockResolvedValue([
+      configOf("http://127.0.0.1:9931"),
+    ]);
+
+    await manager.update(mockPi);
+
+    expect(mockPi.registerProvider).toHaveBeenCalledWith(
+      "krasichki=http://127.0.0.1:9931",
+      expect.objectContaining({
+        models: [imageConfig],
+        images: {
+          [IMAGE_API]: expect.objectContaining({
+            generateImages: expect.any(Function),
+          }),
+        },
+      }),
+    );
+  });
+
+  it("registers no images implementation when nothing is an image model", async () => {
+    const model = createMockModel("test-model", {
+      toProviderConfig: vi.fn().mockResolvedValue({ id: "test-model" }),
+    });
+    const manager = new ServerManager(
+      settingsStub,
+      createSeededServerFactory({ "http://127.0.0.1:9931": [model] }),
+    );
+    vi.mocked(settingsStub.resolveServerConfigs).mockResolvedValue([
+      configOf("http://127.0.0.1:9931"),
+    ]);
+
+    await manager.update(mockPi);
+
+    const config = vi.mocked(mockPi.registerProvider).mock.calls[0][1];
+    expect(config.images).toBeUndefined();
+  });
+
+  it("leaves models pi has no use for unregistered", async () => {
+    const unusable = createMockModel("bria-rmbg-2.0", {
+      toProviderConfig: vi.fn().mockResolvedValue(undefined),
+    });
+    const usable = createMockModel("test-model", {
+      toProviderConfig: vi.fn().mockResolvedValue({ id: "test-model" }),
+    });
+    const manager = new ServerManager(
+      settingsStub,
+      createSeededServerFactory({
+        "http://127.0.0.1:9931": [unusable, usable],
+      }),
+    );
+    vi.mocked(settingsStub.resolveServerConfigs).mockResolvedValue([
+      configOf("http://127.0.0.1:9931"),
+    ]);
+
+    await manager.update(mockPi);
+
+    const config = vi.mocked(mockPi.registerProvider).mock.calls[0][1];
+    expect(config.models).toEqual([{ id: "test-model" }]);
   });
 });

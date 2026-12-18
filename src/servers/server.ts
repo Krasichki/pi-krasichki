@@ -11,6 +11,7 @@ import {
 import type { PropsEndpoint } from "../interfaces/endpoints/props";
 import type {
   ProbeResult,
+  ServerKind,
   ServerOptions,
   ServerSettingsResolver,
 } from "../interfaces/server";
@@ -20,6 +21,29 @@ import { ServerChannel } from "../sse/serverChannel";
 import { ServerIds } from "../utils/serverIds";
 import { nonEmpty } from "../utils/strings";
 import { warnUser } from "../ui/notifyMessages";
+
+/**
+ * What a reported model is for, as far as pi is concerned.
+ *
+ * - `chat` — an LLM: registered as a chat model, selectable by the agent.
+ * - `image` — registered as an image model and reached through
+ *   `generateImages()`; pi never offers it as an agent model.
+ * - `other` — neither (background removal, transcription, inpainting):
+ *   not registered at all, so it never shows up as a broken chat model.
+ */
+export type ModelRole = "chat" | "image" | "other";
+
+/** Gateway `kind` values that generate images. */
+const IMAGE_KINDS: ReadonlySet<string> = new Set(["image"]);
+
+/**
+ * Engines that only ever generate images. A plain llama.cpp server reports
+ * no `kind`, so the engine is the only hint there is.
+ */
+const IMAGE_ENGINES: ReadonlySet<string> = new Set([
+  "sdcpp",
+  "stablediffusioncpp",
+]);
 
 /**
  * Base server class holding the HTTP client, settings resolver, SSE
@@ -43,6 +67,16 @@ export abstract class Server {
   /** Base URL of this server endpoint. */
   get baseUrl(): string {
     return this.options.baseUrl;
+  }
+
+  /** Platform only: the node every request is pinned to, if any. */
+  get nodeId(): string | undefined {
+    return this.options.nodeId;
+  }
+
+  /** Which client this server speaks; absent means a plain server. */
+  get kind(): ServerKind | undefined {
+    return this.options.kind;
   }
 
   /**
@@ -424,6 +458,30 @@ export abstract class Server {
       nonEmpty(model.data.implementation) ??
       nonEmpty(model.data.engine)
     );
+  }
+
+  /**
+   * Resolves what a model is for.
+   *
+   * The platform gateway reports `kind` (`llm`, `image`, `rembg`, `audio`,
+   * `inpaint`); anything that is neither an LLM nor an image model has no pi
+   * counterpart. Servers that report no kind are llama.cpp-family servers,
+   * which only ever serve chat models — unless the engine says otherwise.
+   *
+   * @param model — The model instance.
+   * @returns The role pi registers the model under.
+   */
+  getModelRole(model: Model): ModelRole {
+    const kind = nonEmpty(model.data.kind)?.toLowerCase();
+    if (kind) {
+      if (kind === "llm") return "chat";
+      return IMAGE_KINDS.has(kind) ? "image" : "other";
+    }
+
+    const engine = this.getModelEngine(model)
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+    return engine !== undefined && IMAGE_ENGINES.has(engine) ? "image" : "chat";
   }
 
   /**

@@ -1,8 +1,13 @@
 import type { ModelCost } from "@earendil-works/pi-ai";
+import { IMAGE_API } from "../constants";
 import { Status } from "../enums/status";
 import { DataProperty } from "../interfaces/endpoints/models";
-import type { ChatModelConfig } from "../interfaces/chatModelConfig";
-import type { Server } from "../servers/server";
+import type {
+  ChatModelConfig,
+  ImageModelConfig,
+  KrasichkiModelConfig,
+} from "../interfaces/chatModelConfig";
+import type { ModelRole, Server } from "../servers/server";
 import { formatModelMeta } from "../utils/modelMeta";
 
 /**
@@ -51,6 +56,17 @@ export class Model {
    */
   get engine(): string | undefined {
     return this.server.getModelEngine(this);
+  }
+
+  /**
+   * What this variant is for: a chat model, an image model, or neither.
+   *
+   * An image model is registered with `type: "image"`, which is what keeps
+   * it out of the agent's model list; a model that is neither is not
+   * registered at all.
+   */
+  get role(): ModelRole {
+    return this.server.getModelRole(this);
   }
 
   /** Server URL this model belongs to. */
@@ -115,9 +131,15 @@ export class Model {
 
   /**
    * Converts the model into a configuration object used by Pi.
-   * @returns A Pi configuration object
+   *
+   * @returns A chat config, an image config, or `undefined` for a model pi
+   *   has no use for (background removal, transcription, inpainting) — those
+   *   are left unregistered instead of being offered as broken chat models.
    */
-  async toProviderConfig(): Promise<ChatModelConfig> {
+  async toProviderConfig(): Promise<KrasichkiModelConfig | undefined> {
+    const role = this.role;
+    if (role === "other") return undefined;
+
     const override = this.server.findOverrideForModel(this.id) ?? {};
 
     const userCost = override.cost ?? {};
@@ -127,6 +149,24 @@ export class Model {
       cacheRead: userCost.cacheRead ?? 0,
       cacheWrite: userCost.cacheWrite ?? 0,
     };
+
+    // pi shows `label` next to the model in its own lists and searches it,
+    // so the quant and the engine stay out of the name and still show up.
+    const meta = formatModelMeta(this.quant, this.engine);
+
+    if (role === "image") {
+      const image: ImageModelConfig = {
+        id: this.id,
+        name: this.name,
+        type: "image",
+        api: IMAGE_API,
+        input: ["text"],
+        output: ["image"],
+        cost,
+      };
+      if (meta) image.label = meta;
+      return image;
+    }
 
     const input = override.capabilities ?? (await this.getCapabilities());
     const contextWindow =
@@ -147,9 +187,6 @@ export class Model {
       maxTokens,
     };
 
-    // pi shows `label` next to the model in its own lists and searches it,
-    // so the quant and the engine stay out of the name and still show up.
-    const meta = formatModelMeta(this.quant, this.engine);
     if (meta) response.label = meta;
 
     if (override.compat) {
