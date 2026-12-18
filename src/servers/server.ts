@@ -3,7 +3,11 @@ import { ENDPOINT_PREFIX, PROVIDER_NAME, THINKING_LEVELS } from "../constants";
 import { Mode } from "../enums/mode";
 import { ServerStatus } from "../enums/serverStatus";
 import { Status } from "../enums/status";
-import { ModelsEndpoint } from "../interfaces/endpoints/models";
+import {
+  DataProperty,
+  ModelsEndpoint,
+  ModelProperty,
+} from "../interfaces/endpoints/models";
 import type { PropsEndpoint } from "../interfaces/endpoints/props";
 import type {
   ProbeResult,
@@ -14,6 +18,7 @@ import type { ModelOverride } from "../interfaces/settings";
 import { Model } from "../models/model";
 import { ServerChannel } from "../sse/serverChannel";
 import { ServerIds } from "../utils/serverIds";
+import { nonEmpty } from "../utils/strings";
 import { warnUser } from "../ui/notifyMessages";
 
 /**
@@ -116,7 +121,8 @@ export abstract class Server {
 
     // Mode classification is owned by ServerFactory — initialize() only
     // presents the server to pi as a provider.
-    const { data } = await this.fetchModels();
+    const endpoint = await this.fetchModels();
+    const { data } = endpoint;
 
     // Setup models
     const { kept, warnings } = Server.applyModelFilter(
@@ -126,11 +132,33 @@ export abstract class Server {
     this.warnings.push(...warnings);
     const models: Model[] = kept.map((id) => {
       const entry = data.find((m) => m.id === id)!;
-      return new Model(entry, this);
+      return new Model(Server.withReportedQuant(entry, endpoint.models), this);
     });
 
     this.models.length = 0;
     this.models.push(...models);
+  }
+
+  /**
+   * Fills `quant` from the router-mode `models` array when the entry itself
+   * carries none: llama-swap and ollama report the quantization as
+   * `details.quantization_level` there, the platform gateway as `quant` on
+   * the entry. Never mutates the reported entry.
+   *
+   * @param entry — The `/v1/models` entry of one model.
+   * @param reported — The `models` array of the same response, if any.
+   * @returns The entry, with `quant` filled in when it could be resolved.
+   */
+  private static withReportedQuant(
+    entry: DataProperty,
+    reported?: ModelProperty[],
+  ): DataProperty {
+    if (nonEmpty(entry.quant) || !Array.isArray(reported)) return entry;
+    const match = reported.find(
+      (m) => m?.model === entry.id || m?.name === entry.id,
+    );
+    const quant = nonEmpty(match?.details?.quantization_level);
+    return quant ? { ...entry, quant } : entry;
   }
 
   /**
@@ -365,6 +393,36 @@ export abstract class Server {
       this.findOverrideForModel(model.id)?.name ??
       model.data.aliases?.[0] ??
       model.id
+    );
+  }
+
+  /**
+   * Resolves the quantization of a model — the override when present, else
+   * what the server reports. Separate from the name: two variants of one
+   * model differ by quant, not by name.
+   *
+   * @param model — The model instance.
+   * @returns The quantization, or `undefined` when unknown.
+   */
+  getModelQuant(model: Model): string | undefined {
+    return (
+      this.findOverrideForModel(model.id)?.quant ?? nonEmpty(model.data.quant)
+    );
+  }
+
+  /**
+   * Resolves the engine serving a model — the override when present, else
+   * the platform's `implementation` (`maya`, `strata`, `magnitude`), else
+   * its `engine` (`llamacpp`, `sdcpp`).
+   *
+   * @param model — The model instance.
+   * @returns The engine, or `undefined` when unknown.
+   */
+  getModelEngine(model: Model): string | undefined {
+    return (
+      this.findOverrideForModel(model.id)?.engine ??
+      nonEmpty(model.data.implementation) ??
+      nonEmpty(model.data.engine)
     );
   }
 

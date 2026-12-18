@@ -18,6 +18,15 @@ export interface ModelOverride {
    */
   name?: string;
   /**
+   * Override the quantization shown for the model (`FITQ-4.0bpw`,
+   * `UD-IQ4_XS`). A field of its own: the display name stays free of it.
+   */
+  quant?: string;
+  /**
+   * Override the engine shown for the model (`maya`, `llama.cpp`, …).
+   */
+  engine?: string;
+  /**
    * Per-model token pricing. All four cost fields are optional —
    * unspecified fields default to zero.
    */

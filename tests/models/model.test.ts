@@ -228,3 +228,97 @@ describe("Model (facade)", () => {
     });
   });
 });
+
+describe("Model quant and engine", () => {
+  const createWith = (
+    extra: Partial<DataProperty>,
+    override?: { quant?: string; engine?: string },
+  ) => {
+    const server = createMockServer({
+      overrides: {
+        findOverrideForModel: () => override,
+        getCapabilities: vi
+          .fn()
+          .mockResolvedValue(["text"] as ("text" | "image")[]),
+        getContextSize: vi.fn().mockResolvedValue(4096),
+        getModelStatus: vi.fn().mockResolvedValue(Status.LOADED),
+        getMaxTokens: vi.fn().mockReturnValue(4096),
+      },
+    });
+    return new Model(
+      {
+        id: "qwen4-35b-a3b-fitq-4.0bpw",
+        object: "model",
+        owned_by: "test",
+        created: 0,
+        ...extra,
+      },
+      server,
+    );
+  };
+
+  it("reads the quant from the entry, as a field of its own", () => {
+    const model = createWith({
+      quant: "FITQ-4.0bpw",
+      aliases: ["Qwen4-35B-A3B"],
+    });
+
+    expect(model.quant).toBe("FITQ-4.0bpw");
+    // The name stays free of it.
+    expect(model.name).toBe("Qwen4-35B-A3B");
+  });
+
+  it("prefers the implementation over the engine family", () => {
+    const model = createWith({ engine: "llamacpp", implementation: "maya" });
+
+    expect(model.engine).toBe("maya");
+  });
+
+  it("falls back to the engine family", () => {
+    expect(createWith({ engine: "sdcpp" }).engine).toBe("sdcpp");
+  });
+
+  it("lets an override win over what the server reports", () => {
+    const model = createWith(
+      { quant: "IQ4_XS", engine: "llamacpp" },
+      { quant: "FITQ-4.0bpw", engine: "maya" },
+    );
+
+    expect(model.quant).toBe("FITQ-4.0bpw");
+    expect(model.engine).toBe("maya");
+  });
+
+  it("is undefined when the server reports neither", () => {
+    const model = createWith({});
+
+    expect(model.quant).toBeUndefined();
+    expect(model.engine).toBeUndefined();
+  });
+
+  it("lists both in the info block", async () => {
+    const info = await createWith({
+      quant: "FITQ-4.0bpw",
+      implementation: "maya",
+    }).getInfo();
+
+    expect(info).toContain("Quantization : FITQ-4.0bpw");
+    expect(info).toContain("Engine       : maya");
+  });
+
+  it("puts quant and engine in the provider label, not in the name", async () => {
+    const config = await createWith({
+      quant: "FITQ-4.0bpw",
+      implementation: "maya",
+      aliases: ["Qwen4-35B-A3B"],
+    }).toProviderConfig();
+
+    expect(config.label).toBe("FITQ-4.0bpw · maya");
+    expect(config.name).toBe("Qwen4-35B-A3B");
+  });
+
+  it("omits the label when neither is known", async () => {
+    const config = await createWith({}).toProviderConfig();
+
+    expect(config.label).toBeUndefined();
+  });
+});

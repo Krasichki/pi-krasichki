@@ -12,6 +12,7 @@ import { Status } from "../enums/status";
 import type { DataProperty } from "../interfaces/endpoints/models";
 import type { ServerOptions } from "../interfaces/server";
 import { Model } from "../models/model";
+import { nonEmpty } from "../utils/strings";
 import { Server } from "./server";
 
 /**
@@ -318,13 +319,6 @@ export class PlatformServer extends Server {
     const configured = await this.resolver.resolveWarmupTimeout?.();
     return configured && configured > 0 ? configured : DEFAULT_WARMUP_TIMEOUT;
   }
-}
-
-/** Trimmed non-empty string, or `undefined`. */
-function nonEmpty(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 /**

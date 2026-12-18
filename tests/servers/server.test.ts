@@ -545,3 +545,97 @@ describe("Server pollModelStatus timeout", () => {
     await expect(server.loadModel("m")).rejects.toThrow("timed out");
   });
 });
+
+describe("Server quant and engine", () => {
+  const initializeWith = async (endpoint: unknown) => {
+    mockRpc.mockResolvedValueOnce(endpoint);
+    const server = createRpcServer();
+    server.initialize = Server.prototype.initialize;
+    await server.initialize();
+    return server;
+  };
+
+  it("fills the quant from the router-mode models array", async () => {
+    const server = await initializeWith({
+      data: [{ id: "m" }],
+      models: [{ name: "m", model: "m", details: { quantization_level: "Q4_K_M" } }],
+      object: "list",
+    });
+
+    expect(server.models[0].quant).toBe("Q4_K_M");
+  });
+
+  it("matches the models array by name too", async () => {
+    const server = await initializeWith({
+      data: [{ id: "m" }],
+      models: [{ name: "m", model: "file.gguf", details: { quantization_level: "Q8_0" } }],
+      object: "list",
+    });
+
+    expect(server.models[0].quant).toBe("Q8_0");
+  });
+
+  it("keeps the quant the entry itself carries", async () => {
+    const server = await initializeWith({
+      data: [{ id: "m", quant: "FITQ-4.0bpw" }],
+      models: [{ name: "m", model: "m", details: { quantization_level: "Q4_K_M" } }],
+      object: "list",
+    });
+
+    expect(server.models[0].quant).toBe("FITQ-4.0bpw");
+  });
+
+  it("leaves the quant undefined when nothing reports one", async () => {
+    const server = await initializeWith({ data: [{ id: "m" }], object: "list" });
+
+    expect(server.models[0].quant).toBeUndefined();
+  });
+
+  it("does not mutate the reported entry", async () => {
+    const entry = { id: "m" };
+    const server = await initializeWith({
+      data: [entry],
+      models: [{ name: "m", model: "m", details: { quantization_level: "Q4_K_M" } }],
+      object: "list",
+    });
+
+    expect(server.models[0].data).not.toBe(entry);
+    expect(entry).toEqual({ id: "m" });
+  });
+
+  it("resolves the engine from the implementation, else the engine family", () => {
+    const server = createRpcServer();
+    const model = (data: Partial<Model["data"]>) =>
+      new Model(
+        { id: "m", object: "model", owned_by: "test", created: 0, ...data },
+        server,
+      );
+
+    expect(server.getModelEngine(model({ engine: "llamacpp", implementation: "maya" }))).toBe("maya");
+    expect(server.getModelEngine(model({ engine: "sdcpp" }))).toBe("sdcpp");
+    expect(server.getModelEngine(model({}))).toBeUndefined();
+  });
+
+  it("lets an override win over the reported quant and engine", () => {
+    const server = createRpcServer({
+      options: {
+        baseUrl: "http://127.0.0.1:9931",
+        overrides: { m: { quant: "FITQ-4.0bpw", engine: "maya" } },
+      },
+    });
+    const model = new Model(
+      {
+        id: "m",
+        object: "model",
+        owned_by: "test",
+        created: 0,
+        quant: "IQ4_XS",
+        engine: "llamacpp",
+      },
+      server,
+    );
+
+    expect(server.getModelQuant(model)).toBe("FITQ-4.0bpw");
+    expect(server.getModelEngine(model)).toBe("maya");
+  });
+});

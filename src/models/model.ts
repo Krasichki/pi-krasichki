@@ -3,6 +3,7 @@ import { Status } from "../enums/status";
 import { DataProperty } from "../interfaces/endpoints/models";
 import type { ChatModelConfig } from "../interfaces/chatModelConfig";
 import type { Server } from "../servers/server";
+import { formatModelMeta } from "../utils/modelMeta";
 
 /**
  * Lightweight data carrier for a model served by a node.
@@ -34,6 +35,22 @@ export class Model {
   /** Display name (resolved by the server). */
   get name(): string {
     return this.server.getModelName(this);
+  }
+
+  /**
+   * Quantization of this variant (`FITQ-4.0bpw`, `UD-IQ4_XS`) — its own
+   * field, never part of {@link name}. `undefined` when unknown.
+   */
+  get quant(): string | undefined {
+    return this.server.getModelQuant(this);
+  }
+
+  /**
+   * Engine serving this variant (`maya`, `llama.cpp`, `strata`, …) — its own
+   * field, never part of {@link name}. `undefined` when unknown.
+   */
+  get engine(): string | undefined {
+    return this.server.getModelEngine(this);
   }
 
   /** Server URL this model belongs to. */
@@ -75,6 +92,8 @@ export class Model {
       `Mode         : ${this.server.mode}`,
       `ID           : ${this.id}`,
       `Model        : ${this.name}`,
+      `Quantization : ${this.quant ?? "-"}`,
+      `Engine       : ${this.engine ?? "-"}`,
       `Reasoning    : ${this.reasoning}`,
       `Capabilities : ${(await this.getCapabilities()).join(", ")}`,
       `Context size : ${await this.getContextSize()}`,
@@ -127,6 +146,11 @@ export class Model {
       cost,
       maxTokens,
     };
+
+    // pi shows `label` next to the model in its own lists and searches it,
+    // so the quant and the engine stay out of the name and still show up.
+    const meta = formatModelMeta(this.quant, this.engine);
+    if (meta) response.label = meta;
 
     if (override.compat) {
       response.compat = override.compat;

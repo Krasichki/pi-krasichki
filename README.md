@@ -625,6 +625,8 @@ single/legacy/generic модели подняты процессом, а пло�
 | Поле | Тип | Значение |
 | --- | --- | --- |
 | `name` | string | отображаемое имя модели |
+| `quant` | string | квант варианта (`FITQ-4.0bpw`, `UD-IQ4_XS`) — отдельное поле, не часть имени |
+| `engine` | string | движок (`maya`, `llama.cpp`, `strata`, …) — отдельное поле, не часть имени |
 | `cost` | object | цена за миллион токенов: `input`, `output`, `cacheRead`, `cacheWrite` |
 | `capabilities` | string[] | возможности Pi (`"text"`, `"image"`); **полностью заменяет** определённые |
 | `reasoning` | boolean | размышляющая ли модель; по умолчанию `true` |
@@ -633,6 +635,30 @@ single/legacy/generic модели подняты процессом, а пло�
 | `compat` | object | настройки совместимости `openai-completions` |
 | `samplingParams` | object | параметры сэмплирования на каждый запрос |
 | `samplingParamsByThinkingLevel` | object | то же, по уровням thinking |
+
+### Квант и движок
+
+Квант и движок — **отдельные поля**, а не часть имени: имя говорит, что
+это за модель, квант и движок — какая именно сборка её отдаёт.
+
+Откуда они берутся:
+
+- площадка отдаёт `quant`, `implementation` (`maya`, `strata`,
+  `magnitude`, `llama.cpp`) и `engine` (`llamacpp`, `sdcpp`, …) в
+  `/v1/models`; движком считается `implementation`, а при его отсутствии —
+  `engine`;
+- llama-swap и ollama отдают квант как `details.quantization_level` в
+  массиве `models` того же ответа;
+- `overrides.<модель>.quant` и `.engine` перекрывают и то и другое.
+
+Где они видны:
+
+- в списке `/krasichki` — плашками рядом с именем: квант на нейтральной
+  подложке, движок на цветной (у каждого движка свой цвет, у неизвестного
+  — стабильный цвет от имени);
+- в `/krasichki` → Info — строками `Quantization` и `Engine`;
+- в списках моделей Pi — полем `label` (`FITQ-4.0bpw · maya`), которое Pi
+  показывает рядом с моделью и учитывает в поиске.
 
 ### Параметры сэмплирования
 

@@ -13,6 +13,11 @@ import type {
 export interface ChatModelConfig {
   id: string;
   name: string;
+  /**
+   * Short note pi's model lists show next to the model and search:
+   * the quantization and the engine (`FITQ-4.0bpw · maya`).
+   */
+  label?: string;
   reasoning: boolean;
   thinkingLevelMap: Record<string, string | null>;
   input: ("text" | "image")[];

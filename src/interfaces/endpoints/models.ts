@@ -10,7 +10,7 @@ export interface ModelsEndpoint {
   data: DataProperty[];
 }
 
-interface ModelProperty {
+export interface ModelProperty {
   name: string;
   model: string;
   modified_at: string;
@@ -50,6 +50,17 @@ export interface DataProperty {
   kind?: string;
   /** Platform gateway: serving engine (`llamacpp`, `sdcpp`, ...). */
   engine?: string;
+  /**
+   * Platform gateway: the engine implementation behind `engine`
+   * (`maya`, `magnitude`, `strata`, `llama.cpp`). More specific than
+   * `engine`, so it is what a badge shows when both are present.
+   */
+  implementation?: string;
+  /**
+   * Platform gateway: quantization of this variant (`FITQ-4.0bpw`,
+   * `UD-IQ4_XS`). A field of its own — never part of `name`.
+   */
+  quant?: string;
   /** Platform gateway: context window the platform promises. */
   context_length?: number;
   /** Platform gateway: context window of the node's current preset. */

@@ -2,6 +2,8 @@ import type {
   ExtensionAPI,
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { modelBadges } from "../../ui/badges";
 import { modelReady } from "../../ui/notifyMessages";
 import { Action } from "../../enums/action";
 import { Status } from "../../enums/status";
@@ -147,9 +149,11 @@ export class ModelsMenu {
     const showServerUrls = await this.settings.resolveShowServerUrls();
     const showServerModes = await this.settings.resolveShowServerModes();
 
-    const labels = await Promise.all(
+    const rows = await Promise.all(
       models.map(async (model) => ({
         label: (await model.getLabel()).trim(),
+        // Quant and engine as plates of their own, next to the name.
+        badges: modelBadges(model.quant, model.engine),
         name: model.name,
         id: model.id,
         serverUrl: model.serverUrl,
@@ -165,36 +169,36 @@ export class ModelsMenu {
     // apart. (PLAN.md item 9: no warning notification, the suffix suffices.)
     const twinKeys = new Set<string>();
     const seenKeys = new Set<string>();
-    for (const { name, serverUrl } of labels) {
+    for (const { name, serverUrl } of rows) {
       const key = `${serverUrl}\u0000${name}`;
       if (seenKeys.has(key)) twinKeys.add(key);
       seenKeys.add(key);
     }
-    const twinSuffix = ({ name, id, serverUrl }: (typeof labels)[number]) =>
+    const twinSuffix = ({ name, id, serverUrl }: (typeof rows)[number]) =>
       twinKeys.has(`${serverUrl}\u0000${name}`) ? ` (${id})` : "";
 
-    // Count grapheme clusters (not UTF-16 code units) so emoji padding aligns visually
-    const graphemeLength = (str: string) =>
-      [...new Intl.Segmenter().segment(str)].length;
+    // Pad on visible width: badges carry ANSI, and emoji take two cells —
+    // UTF-16 length would misalign every row that has either.
+    const labelWidth = Math.max(
+      ...rows.map(({ label }) => visibleWidth(label)),
+    );
+    const badgeWidth = Math.max(
+      0,
+      ...rows.map(({ badges }) => visibleWidth(badges)),
+    );
 
     // Decorate the label so the spacing makes it seem more like a table
-    const maxLength = Math.max(
-      ...labels.map(({ label }) => graphemeLength(label)),
-    );
-    const choices = labels.map(({ label, serverUrl, mode, name, id }) => {
+    const choices = rows.map((row) => {
       const extraPadding = 2;
-      const padLen = maxLength - graphemeLength(label) + extraPadding;
-      const modeSuffix = showServerModes ? ` (${mode})` : "";
+      const padLen = labelWidth - visibleWidth(row.label) + extraPadding;
+      const modeSuffix = showServerModes ? ` (${row.mode})` : "";
       const serverSuffix = showServerUrls
-        ? ` [Server: ${serverUrl}${modeSuffix}]`
+        ? ` [Server: ${row.serverUrl}${modeSuffix}]`
         : "";
-      return `${label}${" ".repeat(padLen)}${serverSuffix}${twinSuffix({
-        label,
-        name,
-        id,
-        serverUrl,
-        mode,
-      })}`;
+      const badges = row.badges
+        ? `${row.badges}${" ".repeat(badgeWidth - visibleWidth(row.badges))} `
+        : "";
+      return `${row.label}${" ".repeat(padLen)}${badges}${serverSuffix}${twinSuffix(row)}`;
     });
 
     const choice = await ctx.ui.select("Available models:", choices);
