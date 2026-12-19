@@ -4,6 +4,7 @@ import { Mode } from "../enums/mode";
 import { Status } from "../enums/status";
 import { RunningEndpoint } from "../interfaces/endpoints/running";
 import { Model } from "../models/model";
+import { resolveModalities } from "../utils/modalities";
 import { Server } from "./server";
 
 /**
@@ -53,7 +54,7 @@ export class LlamaSwapServer extends Server {
   }
 
   /**
-   * Resolves capabilities from `/v1/models` architecture input_modalities.
+   * Resolves capabilities from the entry's input modalities.
    *
    * @param modelId — The model ID.
    * @returns The resolved capabilities.
@@ -68,9 +69,7 @@ export class LlamaSwapServer extends Server {
     try {
       const { data } = await this.fetchModels();
       const model = data.find((m) => m.id === modelId);
-      const inputModalities = model?.architecture?.input_modalities ?? [];
-
-      return inputModalities.includes("image") ? ["text", "image"] : ["text"];
+      return resolveModalities(model).input;
     } catch {
       return ["text"];
     }

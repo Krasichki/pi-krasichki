@@ -280,6 +280,33 @@ describe("PlatformServer", () => {
       ]);
     });
 
+    it("reads top-level modalities (the platform catalog dialect)", async () => {
+      const { fetchFn } = makeFetch({
+        "/v1/models": {
+          body: catalog([{ id: "m", input_modalities: ["text", "image"] }]),
+        },
+      });
+      expect(await createServer(fetchFn).getCapabilities("m")).toEqual([
+        "text",
+        "image",
+      ]);
+    });
+
+    it("prefers architecture over the top-level fields", async () => {
+      const { fetchFn } = makeFetch({
+        "/v1/models": {
+          body: catalog([
+            {
+              id: "m",
+              architecture: { input_modalities: ["text"] },
+              input_modalities: ["text", "image"],
+            },
+          ]),
+        },
+      });
+      expect(await createServer(fetchFn).getCapabilities("m")).toEqual(["text"]);
+    });
+
     it("defaults to text when the platform reports nothing", async () => {
       const { fetchFn } = makeFetch({
         "/v1/models": { body: catalog([{ id: "m" }]) },

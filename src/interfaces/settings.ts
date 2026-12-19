@@ -268,9 +268,9 @@ export interface KrasichkiSettings {
    * Per-model overrides for the platform provider itself (and, through it,
    * for every per-node provider the platform fans out to).
    *
-   * The gateway reports a model's `architecture` when its nodes name the
-   * model's modalities; a model no node says anything about is detected as
-   * text-only unless it is declared here:
+   * The gateway reports a model's modalities, in `architecture` or at the
+   * top level of the entry, so capabilities need no declaration. An override
+   * is only for a server that names none:
    * `{ "qwen3-vl-": { "capabilities": ["text", "image"] } }`.
    *
    * Keys are prefix filters, like `servers[].overrides` — the longest match

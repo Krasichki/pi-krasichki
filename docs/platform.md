@@ -148,7 +148,8 @@ heartbeat-ом, и после удачной загрузки площадка �
 | `/models/load`, `/models/unload` | нет | прогрев запросом; выгрузка — no-op |
 | `/models/sse` — прогресс загрузки | нет | счётчик секунд в уведомлении, без процентов |
 | `/v1/chat/completions/control` (`rush`) | нет | `/krasichki rush` вернёт ошибку 404 |
-| `architecture.input_modalities` | есть, когда ноды назвали модальности модели | берётся из `/v1/models`; модель, о которой ноды промолчали, — только текст, vision — через `overrides.<id>.capabilities` |
+| `architecture.input_modalities` | есть, когда ноды назвали модальности модели | берётся из `/v1/models` — `architecture` или поля на верхнем уровне записи; модель, о которой ноды промолчали, — только текст, `overrides.<id>.capabilities` нужны лишь серверу, который модальностей не называет |
+| `architecture.output_modalities` | есть | читается: модель, которая отдаёт только картинки, без `kind` регистрируется как модель изображений |
 | `chat_template_caps`, `reasoning_effort_levels` | нет | все уровни thinking доступны, их поддерживает `reasoning_effort` |
 | `context_length` своей ноды | есть, и `ctx_size` тоже | берётся `context_length` (максимум по нодам), у провайдера ноды — её собственный |
 

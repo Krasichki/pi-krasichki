@@ -8,6 +8,7 @@ import type {
   KrasichkiModelConfig,
 } from "../interfaces/chatModelConfig";
 import type { ModelRole, Server } from "../servers/server";
+import { resolveModalities } from "../utils/modalities";
 import { formatModelMeta } from "../utils/modelMeta";
 
 /**
@@ -155,12 +156,14 @@ export class Model {
     const meta = formatModelMeta(this.quant, this.engine);
 
     if (role === "image") {
+      // What the entry says the model accepts: `["text"]` for a
+      // text-to-image model, `["text", "image"]` for one that edits a frame.
       const image: ImageModelConfig = {
         id: this.id,
         name: this.name,
         type: "image",
         api: IMAGE_API,
-        input: ["text"],
+        input: resolveModalities(this.data).input,
         output: ["image"],
         cost,
       };

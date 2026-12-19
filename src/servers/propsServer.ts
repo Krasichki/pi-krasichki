@@ -1,6 +1,7 @@
 import { THINKING_LEVELS } from "../constants";
 import { Status } from "../enums/status";
 import { PropsModelEndpoint } from "../interfaces/endpoints/props";
+import { resolveModalities } from "../utils/modalities";
 import { Server } from "./server";
 
 /**
@@ -65,9 +66,7 @@ export abstract class PropsServer extends Server {
       try {
         const { data } = await this.fetchModels();
         const model = data.find((d) => d.id === modelId);
-        return Server.resolveInputModalities(
-          model?.architecture?.input_modalities,
-        );
+        return resolveModalities(model).input;
       } catch {
         return ["text"];
       }

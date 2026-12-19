@@ -18,6 +18,7 @@ import type {
 import type { ModelOverride } from "../interfaces/settings";
 import { Model } from "../models/model";
 import { ServerChannel } from "../sse/serverChannel";
+import { reportsOutput, resolveModalities } from "../utils/modalities";
 import { ServerIds } from "../utils/serverIds";
 import { nonEmpty } from "../utils/strings";
 import { warnUser } from "../ui/notifyMessages";
@@ -465,8 +466,9 @@ export abstract class Server {
    *
    * The platform gateway reports `kind` (`llm`, `image`, `rembg`, `audio`,
    * `inpaint`); anything that is neither an LLM nor an image model has no pi
-   * counterpart. Servers that report no kind are llama.cpp-family servers,
-   * which only ever serve chat models — unless the engine says otherwise.
+   * counterpart, and `kind` stays authoritative because a background
+   * remover also produces images. A server that reports no kind is judged by
+   * what the entry says the model produces, then by the engine.
    *
    * @param model — The model instance.
    * @returns The role pi registers the model under.
@@ -476,6 +478,11 @@ export abstract class Server {
     if (kind) {
       if (kind === "llm") return "chat";
       return IMAGE_KINDS.has(kind) ? "image" : "other";
+    }
+
+    if (reportsOutput(model.data)) {
+      const { output } = resolveModalities(model.data);
+      if (output.includes("image") && !output.includes("text")) return "image";
     }
 
     const engine = this.getModelEngine(model)
@@ -628,21 +635,5 @@ export abstract class Server {
       err instanceof Error &&
       (err.name === "TimeoutError" || err.name === "AbortError")
     );
-  }
-
-  /**
-   * Filters OpenAI `input_modalities` down to the supported set, degrading
-   * to ["text"] when absent or empty.
-   *
-   * @param mods — Raw `input_modalities` from `/v1/models` architecture.
-   * @returns The supported modalities, never empty.
-   */
-  static resolveInputModalities(
-    mods?: ("text" | "image" | "audio")[],
-  ): ("text" | "image")[] {
-    const out = mods?.filter(
-      (m): m is "text" | "image" => m === "text" || m === "image",
-    );
-    return out?.length ? out : ["text"];
   }
 }

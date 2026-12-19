@@ -40,6 +40,13 @@ export interface DataProperty {
   created: number;
   status?: StatusProperty;
   architecture?: ArchitectureProperty;
+  /**
+   * Modalities at the top level of the entry — the shape the platform's own
+   * catalog uses. Read when `architecture` is absent, so a server that
+   * speaks either dialect is understood.
+   */
+  input_modalities?: Modality[];
+  output_modalities?: Modality[];
   source?: string;
   can_remove?: boolean;
   need_download?: boolean;
@@ -82,9 +89,13 @@ interface StatusProperty {
   failed?: boolean;
 }
 
-interface ArchitectureProperty {
-  input_modalities: ("text" | "image" | "audio")[];
-  output_modalities: ["text"];
+/** What a model accepts or produces, as a server names it. */
+export type Modality = "text" | "image" | "audio";
+
+/** The OpenAI-shaped modalities of a model list entry. */
+export interface ArchitectureProperty {
+  input_modalities?: Modality[];
+  output_modalities?: Modality[];
 }
 
 interface MetaProperty {

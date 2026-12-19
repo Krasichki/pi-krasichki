@@ -1,6 +1,7 @@
 import { FALLBACK_CTX } from "../constants";
 import { Mode } from "../enums/mode";
 import { Status } from "../enums/status";
+import { resolveModalities } from "../utils/modalities";
 import { Server } from "./server";
 
 /**
@@ -41,7 +42,7 @@ export class GenericServer extends Server {
   override async unloadModel(_modelId: string): Promise<void> {}
 
   /**
-   * Resolves capabilities from `/v1/models` architecture input_modalities.
+   * Resolves capabilities from the entry's input modalities.
    *
    * @param modelId — The model ID to check.
    * @returns The resolved capabilities.
@@ -55,9 +56,7 @@ export class GenericServer extends Server {
     try {
       const { data } = await this.fetchModels();
       const model = data.find((d) => d.id === modelId);
-      return Server.resolveInputModalities(
-        model?.architecture?.input_modalities,
-      );
+      return resolveModalities(model).input;
     } catch {
       return ["text"];
     }

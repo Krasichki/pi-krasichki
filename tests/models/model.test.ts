@@ -370,6 +370,36 @@ describe("Model role", () => {
     expect(create({ engine: "sdcpp" }).role).toBe("image");
   });
 
+  it("is image when the entry says it only produces images", () => {
+    expect(
+      create({ architecture: { output_modalities: ["image"] } }).role,
+    ).toBe("image");
+  });
+
+  it("reads output modalities from the top level too", () => {
+    expect(create({ output_modalities: ["image"] }).role).toBe("image");
+  });
+
+  it("is chat when the entry produces text", () => {
+    expect(
+      create({ architecture: { output_modalities: ["text"] } }).role,
+    ).toBe("chat");
+  });
+
+  it("stays chat when the entry names no output modalities", () => {
+    expect(
+      create({ architecture: { output_modalities: [] } }).role,
+    ).toBe("chat");
+  });
+
+  it("keeps kind authoritative over output modalities", () => {
+    // A background remover also produces images, and pi has no use for it.
+    expect(
+      create({ kind: "rembg", architecture: { output_modalities: ["image"] } })
+        .role,
+    ).toBe("other");
+  });
+
   it("is other for kinds pi has no use for", () => {
     for (const kind of ["rembg", "audio", "inpaint"]) {
       expect(create({ kind }).role).toBe("other");
@@ -392,6 +422,22 @@ describe("Model role", () => {
       output: ["image"],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       label: "Q8_0 · sdcpp",
+    });
+  });
+
+  it("declares what an image model accepts", async () => {
+    const config = await create({
+      kind: "image",
+      architecture: {
+        input_modalities: ["text", "image"],
+        output_modalities: ["image"],
+      },
+    }).toProviderConfig();
+
+    expect(config).toMatchObject({
+      type: "image",
+      input: ["text", "image"],
+      output: ["image"],
     });
   });
 

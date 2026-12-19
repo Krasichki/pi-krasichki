@@ -12,6 +12,7 @@ import { Status } from "../enums/status";
 import type { DataProperty } from "../interfaces/endpoints/models";
 import type { ServerOptions } from "../interfaces/server";
 import { Model } from "../models/model";
+import { resolveModalities } from "../utils/modalities";
 import { nonEmpty } from "../utils/strings";
 import { Server } from "./server";
 
@@ -159,11 +160,12 @@ export class PlatformServer extends Server {
   }
 
   /**
-   * Capabilities from the override, else `/v1/models` architecture when the
-   * platform reports it, else text only. The gateway reports what its nodes
-   * say about a model; a model no node says anything about stays text-only,
-   * so `overrides.<model>.capabilities` remains the escape hatch for a
-   * platform that has not learned a model's modalities yet.
+   * Capabilities from the override, else the input modalities of the
+   * model's `/v1/models` entry. The gateway reports what its nodes say
+   * about a model, in either dialect (`architecture` or top level); a model
+   * no node says anything about stays text-only, so
+   * `overrides.<model>.capabilities` remains the escape hatch for a server
+   * that reports no modalities at all.
    *
    * @param modelId — The model ID to check.
    * @returns The resolved capabilities.
@@ -176,9 +178,7 @@ export class PlatformServer extends Server {
 
     try {
       const entry = await this.entryOf(modelId);
-      return Server.resolveInputModalities(
-        entry?.architecture?.input_modalities,
-      );
+      return resolveModalities(entry).input;
     } catch {
       return ["text"];
     }
