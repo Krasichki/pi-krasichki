@@ -1,2 +1,5 @@
 node_modules
 package-lock.json
+
+# Local Pi agent session artifacts
+.pi/
