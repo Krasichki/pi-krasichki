@@ -157,7 +157,13 @@ export abstract class Server {
     // Mode classification is owned by ServerFactory — initialize() only
     // presents the server to pi as a provider.
     const endpoint = await this.fetchModels();
-    const { data } = endpoint;
+    const data = [...endpoint.data];
+    // A platform node reports the rest of its catalogue separately: the
+    // gateway's `/v1/models` only shows published models to an application
+    // key, so the node's own model list would be empty without it.
+    for (const entry of await this.fetchExtraModels()) {
+      if (!data.some((reported) => reported.id === entry.id)) data.push(entry);
+    }
 
     // Setup models
     const { kept, warnings } = Server.applyModelFilter(
@@ -172,6 +178,19 @@ export abstract class Server {
 
     this.models.length = 0;
     this.models.push(...models);
+  }
+
+  /**
+   * Additional model entries beyond `/v1/models`.
+   *
+   * Plain servers have none; the platform server uses the node's catalog,
+   * because `/v1/models` with an application key is publication-filtered
+   * and may omit every chat model on a node.
+   *
+   * @returns Extra entries to merge into the reported model list.
+   */
+  protected async fetchExtraModels(): Promise<DataProperty[]> {
+    return [];
   }
 
   /**

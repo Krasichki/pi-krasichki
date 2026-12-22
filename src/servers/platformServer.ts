@@ -9,7 +9,7 @@ import {
 } from "../constants";
 import { Mode } from "../enums/mode";
 import { Status } from "../enums/status";
-import type { DataProperty } from "../interfaces/endpoints/models";
+import type { DataProperty, Modality } from "../interfaces/endpoints/models";
 import type { ServerOptions } from "../interfaces/server";
 import { Model } from "../models/model";
 import { resolveModalities } from "../utils/modalities";
@@ -32,6 +32,37 @@ export interface PlatformNode {
   endpoint?: string;
   /** `online`, `offline` or `draining`. */
   status: string;
+}
+
+/** One node's view of a model in `/api/v1/model-catalog`. */
+interface PlatformCatalogNode {
+  node_id?: string;
+  status?: string;
+  loadable?: boolean;
+  need_download?: boolean;
+  loaded?: boolean;
+  level?: string;
+  name?: string;
+  quant?: string;
+  ctx_size?: number;
+  implementation?: string;
+  input_modalities?: Modality[];
+  output_modalities?: Modality[];
+}
+
+/** One model entry of `/api/v1/model-catalog`. */
+interface PlatformCatalogModel {
+  id?: string;
+  name?: string;
+  quant?: string;
+  ctx_size?: number;
+  kind?: string;
+  engine?: string;
+  implementation?: string;
+  state?: string;
+  input_modalities?: Modality[];
+  output_modalities?: Modality[];
+  nodes?: PlatformCatalogNode[];
 }
 
 /**
@@ -63,6 +94,15 @@ export class PlatformServer extends Server {
 
   /** Models we warmed up in this session: id → epoch ms until which loaded. */
   private readonly warmUntil = new Map<string, number>();
+
+  /**
+   * Model entries from the node catalog: `/v1/models` may leave them out
+   * for an application key (publication filter), but the node still serves
+   * them and the provider must know them.
+   */
+  private readonly catalogModels = new Map<string, DataProperty>(
+    (this.options.nodeModels ?? []).map((entry) => [entry.id, entry]),
+  );
 
   /**
    * Display name: the override when set, else the platform's `name`
@@ -257,6 +297,90 @@ export class PlatformServer extends Server {
   }
 
   /**
+   * Reads `/api/v1/model-catalog` and groups the entries each node can
+   * serve: models that are loadable there and that the caller may use
+   * (`use` or `manage`). A node with only `view` access gets no entries.
+   *
+   * Never throws: the catalog is a convenience on top of the gateway, and
+   * a failed fetch leaves `/v1/models` as the only model source.
+   *
+   * @param client — ApiClient pointed at the platform with the platform key.
+   * @param timeout — Optional request timeout in ms.
+   * @returns Node id → model entries for that node.
+   */
+  static async discoverCatalog(
+    client: ApiClient,
+    timeout?: number,
+  ): Promise<Map<string, DataProperty[]>> {
+    let raw: unknown;
+    try {
+      raw = await client.get<unknown>("/api/v1/model-catalog", timeout);
+    } catch {
+      return new Map();
+    }
+    if (typeof raw !== "object" || raw === null) return new Map();
+    const models = (raw as { models?: unknown }).models;
+    if (!Array.isArray(models)) return new Map();
+
+    const byNode = new Map<string, DataProperty[]>();
+    for (const item of models) {
+      if (typeof item !== "object" || item === null) continue;
+      const model = item as PlatformCatalogModel;
+      const id = nonEmpty(model.id);
+      if (!id) continue;
+      const nodes = Array.isArray(model.nodes) ? model.nodes : [];
+      for (const node of nodes) {
+        if (typeof node !== "object" || node === null) continue;
+        const nodeId = nonEmpty(node.node_id);
+        const level = nonEmpty(node.level)?.toLowerCase();
+        if (!nodeId) continue;
+        if (level !== "use" && level !== "manage") continue;
+        if (node.loadable === false || node.need_download === true) continue;
+
+        const ctxSize = node.ctx_size ?? model.ctx_size;
+        const state =
+          node.loaded || model.state === "hot"
+            ? "hot"
+            : node.status === "offline" || model.state === "offline"
+              ? "offline"
+              : "cold";
+        const entry: DataProperty = {
+          id,
+          object: "model",
+          owned_by: "krasichki",
+          created: 0,
+          name: nonEmpty(node.name) ?? nonEmpty(model.name),
+          kind: nonEmpty(model.kind),
+          engine: nonEmpty(model.engine),
+          implementation:
+            nonEmpty(node.implementation) ?? nonEmpty(model.implementation),
+          quant: nonEmpty(node.quant) ?? nonEmpty(model.quant),
+          context_length: ctxSize,
+          ctx_size: ctxSize,
+          state,
+        };
+        const inputModalities =
+          node.input_modalities ?? model.input_modalities;
+        const outputModalities =
+          node.output_modalities ?? model.output_modalities;
+        if (inputModalities?.length || outputModalities?.length) {
+          entry.input_modalities = inputModalities;
+          entry.output_modalities = outputModalities;
+        }
+        const list = byNode.get(nodeId) ?? [];
+        if (!list.some((present) => present.id === id)) list.push(entry);
+        byNode.set(nodeId, list);
+      }
+    }
+
+    // Stable order: the provider model list should not shuffle between scans.
+    for (const list of byNode.values()) {
+      list.sort((left, right) => left.id.localeCompare(right.id));
+    }
+    return byNode;
+  }
+
+  /**
    * Provider ID for a node: `krasichki-<slug>`, where the slug is the
    * kebab-cased node name plus six hex digits of the node id. The hash
    * keeps two nodes with the same name apart.
@@ -300,10 +424,26 @@ export class PlatformServer extends Server {
     };
   }
 
+  /**
+   * Adds the node's catalog entries to `/v1/models`: the gateway's list is
+   * publication-filtered for application keys and may omit chat models the
+   * node serves. Entries the gateway already reports win, because they
+   * carry the live state and pricing.
+   */
+  protected override async fetchExtraModels(): Promise<DataProperty[]> {
+    return [...this.catalogModels.values()];
+  }
+
   /** The `/v1/models` entry of one model, from the cached fetch. */
   private async entryOf(modelId: string): Promise<DataProperty | undefined> {
-    const { data } = await this.fetchModels();
-    return data.find((entry) => entry.id === modelId);
+    try {
+      const { data } = await this.fetchModels();
+      const found = data.find((entry) => entry.id === modelId);
+      if (found) return found;
+    } catch {
+      // The catalog entry still answers when the gateway list is down.
+    }
+    return this.catalogModels.get(modelId);
   }
 
   /** The platform's `state` for a model, or `undefined` when unknown. */

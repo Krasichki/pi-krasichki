@@ -114,22 +114,25 @@ export async function createPlatformNodeServers(
   if (options.kind !== "krasichki" || options.nodes === false || options.nodeId)
     return [];
 
+  const client = createApiClient(resolver, options, fetchFn);
+  const effectiveTimeout = platformTimeout(timeout);
   let nodes: PlatformNode[];
   try {
-    nodes = await PlatformServer.discoverNodes(
-      createApiClient(resolver, options, fetchFn),
-      platformTimeout(timeout),
-    );
+    nodes = await PlatformServer.discoverNodes(client, effectiveTimeout);
   } catch {
     return [];
   }
+  if (nodes.length === 0) return [];
+  const catalog = await PlatformServer.discoverCatalog(client, effectiveTimeout);
 
-  return nodes.map(
-    (node) =>
-      new PlatformServer(
-        resolver,
-        PlatformServer.nodeOptions(options, node),
-        createApiClient(resolver, PlatformServer.nodeOptions(options, node), fetchFn),
-      ),
-  );
+  return nodes.map((node) => {
+    const nodeOptions = PlatformServer.nodeOptions(options, node);
+    const nodeModels = catalog.get(node.nodeId);
+    if (nodeModels?.length) nodeOptions.nodeModels = nodeModels;
+    return new PlatformServer(
+      resolver,
+      nodeOptions,
+      createApiClient(resolver, nodeOptions, fetchFn),
+    );
+  });
 }

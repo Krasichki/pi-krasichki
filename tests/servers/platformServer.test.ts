@@ -471,6 +471,138 @@ describe("PlatformServer", () => {
       );
     });
 
+    it("reads per-node models from /api/v1/model-catalog", async () => {
+      const { fetchFn } = makeFetch({
+        "/api/v1/model-catalog": {
+          body: {
+            models: [
+              {
+                id: "qwen4",
+                name: "Qwen4-35B-A3B",
+                quant: "FITQ-4.0bpw",
+                ctx_size: 524288,
+                kind: "llm",
+                engine: "llamacpp",
+                implementation: "maya",
+                state: "cold",
+                nodes: [
+                  {
+                    node_id: "4234f71bf7f440a3b76446ef0df166a5",
+                    status: "online",
+                    loadable: true,
+                    loaded: false,
+                    level: "manage",
+                    name: "Qwen4-35B-A3B",
+                    quant: "FITQ-4.0bpw",
+                    ctx_size: 131072,
+                  },
+                  {
+                    node_id: "ab63e634ba5e4f959913f3705ec3100a",
+                    status: "online",
+                    loadable: true,
+                    loaded: false,
+                    level: "view",
+                    ctx_size: 524288,
+                  },
+                ],
+              },
+              {
+                id: "pending",
+                kind: "llm",
+                state: "cold",
+                nodes: [
+                  {
+                    node_id: "4234f71bf7f440a3b76446ef0df166a5",
+                    status: "online",
+                    loadable: false,
+                    need_download: true,
+                    level: "manage",
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      });
+      const client = new ApiClient({
+        baseUrl: platformOptions.baseUrl,
+        getApiKey: () => "kk_test",
+        getPollingInterval: async () => 10,
+        getHeaders: () => undefined,
+        fetchFn,
+      });
+
+      const catalog = await PlatformServer.discoverCatalog(client);
+      const first = catalog.get("4234f71bf7f440a3b76446ef0df166a5");
+      expect(first?.map((model) => model.id)).toEqual(["qwen4"]);
+      expect(first?.[0]).toMatchObject({
+        kind: "llm",
+        engine: "llamacpp",
+        implementation: "maya",
+        quant: "FITQ-4.0bpw",
+        ctx_size: 131072,
+        state: "cold",
+      });
+      // `view` cannot use the node, and an unloadable model is not offered.
+      expect(catalog.has("ab63e634ba5e4f959913f3705ec3100a")).toBe(false);
+    });
+
+    it("merges node catalog chat models that /v1/models hides from an application key", async () => {
+      const nodeId = "4234f71bf7f440a3b76446ef0df166a5";
+      const { fetchFn } = makeFetch({
+        ...nodes,
+        "/v1/models": {
+          body: catalog([
+            { id: "flux", kind: "image", state: "cold" },
+          ]),
+        },
+        "/api/v1/model-catalog": {
+          body: {
+            models: [
+              {
+                id: "qwen4",
+                name: "Qwen4-35B-A3B",
+                kind: "llm",
+                engine: "llamacpp",
+                state: "cold",
+                nodes: [
+                  {
+                    node_id: nodeId,
+                    status: "online",
+                    loadable: true,
+                    loaded: false,
+                    level: "manage",
+                    ctx_size: 131072,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      });
+      const resolver = makeResolverStub({
+        resolveHeaders: vi.fn((_id: string, headers?: Record<string, string>) =>
+          headers && Object.keys(headers).length > 0 ? headers : undefined,
+        ),
+      });
+
+      const servers = await createPlatformNodeServers(
+        resolver,
+        platformOptions,
+        undefined,
+        fetchFn,
+      );
+      const node = servers.find((server) => server.nodeId === nodeId)!;
+      await node.initialize();
+
+      expect(node.models.map((model) => [model.id, model.role])).toEqual([
+        ["flux", "image"],
+        ["qwen4", "chat"],
+      ]);
+      expect(await node.getContextSize("qwen4")).toBe(131072);
+      expect(await node.getModelStatus("qwen4")).toBe(Status.UNLOADED);
+    });
+
     it("does not fan out when nodes are disabled or the entry is a node itself", async () => {
       const { fetchFn, calls } = makeFetch(nodes);
       const disabled = await createPlatformNodeServers(

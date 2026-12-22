@@ -1,4 +1,4 @@
-import type { ModelsEndpoint } from "./endpoints/models";
+import type { DataProperty, ModelsEndpoint } from "./endpoints/models";
 import type { PropsEndpoint } from "./endpoints/props";
 import type { ServerStatus } from "../enums/serverStatus";
 import type { ModelOverride } from "./settings";
@@ -112,6 +112,13 @@ export interface ServerOptions {
    * {@link KrasichkiServer.models} for the semantics.
    */
   models?: string[];
+  /**
+   * Platform only: this node's model entries from `/api/v1/model-catalog`.
+   * They complement `/v1/models` for node providers: an application key
+   * sees only published models there, which can be a subset of what the
+   * node actually holds.
+   */
+  nodeModels?: DataProperty[];
 }
 
 /**
